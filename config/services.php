@@ -37,6 +37,16 @@ return [
 
     'uisp' => [
         'baseUrl' => env('UISP_BASE_URL'),
-    ]
+    ],
+
+    'jwt' => [
+        'secret' => env('MICROSERVICE_SECRET_KEY'),
+        'algo'   => 'HS256',
+    ],
+
+    'paymaya' => [
+        'base_url'   => env('PAYMAYA_BASE_URL', 'https://pg-sandbox.paymaya.com'),
+        'public_key' => env('PAYMAYA_PUBLIC_KEY'),
+    ],
 
 ];
