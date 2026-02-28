@@ -1,39 +1,107 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payment Confirmation</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/payment.css') }}">
     <style>
-        body { font-family: Arial, sans-serif; background: #f0f0f0; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .card { background: white; padding: 40px; border-radius: 10px; width: 400px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .check { background: #4db6ac; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; color: white; font-size: 24px; }
-        table { width: 100%; text-align: left; margin: 20px 0; border-collapse: collapse; }
-        td { padding: 6px 0; font-size: 14px; }
-        td:last-child { text-align: right; }
-        .btn { background: #4db6ac; color: white; border: none; padding: 15px; width: 100%; font-size: 16px; letter-spacing: 1px; cursor: pointer; border-radius: 5px; }
-        .cancel { display: block; margin-top: 10px; color: #999; text-decoration: none; font-size: 13px; }
-        .note { font-size: 11px; color: #999; margin-top: 5px; }
+        :root {
+            --status:        #00a99d;
+            --status-bg:     rgba(0, 169, 157, 0.06);
+            --status-border: rgba(71, 110, 108, 0.2);
+        }
+        body { padding-top: 90px; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <div style="text-align:left; color:#4db6ac; font-weight:bold; margin-bottom:10px;">PM</div>
-        <h2 style="margin:0 0 20px">Payment Confirmation</h2>
-        <div class="check">✓</div>
-        <p style="font-size:14px;">Project1 - Invoice #2023-007</p>
-        <p><strong>Please review and confirm your payment</strong></p>
-        <div style="border:1px solid #eee; border-radius:8px; padding:20px;">
-            <table>
-                <tr><td>Amount Due:</td><td>PHP 1,500.00</td></tr>
-                <tr><td>Invoice ID</td><td>INV-2023-007</td></tr>
-                <tr><td>Customer ID</td><td>CUST-00123</td></tr>
-                <tr><td>Description:</td><td>Monthly Service Fee</td></tr>
-            </table>
-            <p class="note">You will be redirected to PayMaya to complete the payment securely</p>
-            <a href="{{ route('payment.start') }}">
-                <button class="btn">PROCEED TO PAYMAYA</button>
-            </a>
-            <a href="#" class="cancel">Cancel Payment</a>
-        </div>
+
+    <div class="topbar">
+        <img src="{{ asset('images/uisp-logo.png') }}" alt="UISP" style="height: 24px; padding: 2px 6px;">
+        <div class="topbar-divider"></div>
+        <span class="topbar-section">Payment</span>
     </div>
+
+    <div class="card">
+
+        <div class="card-header">
+            <div class="status-dot pulse"></div>
+            <span class="card-title">Payment Confirmation</span>
+            <span class="card-invoice-id">Invoice #000005</span>
+        </div>
+
+        <div class="invoice-hero">
+            <div class="hero-left">
+                <div class="eyebrow">Bill To</div>
+                <div class="customer-name">Monica Bing</div>
+                <div class="customer-location">Cebu City, Philippines</div>
+            </div>
+            <div class="hero-right">
+                <div class="eyebrow" style="text-align:right;">Amount Due</div>
+                <div class="hero-amount"><span class="hero-currency">₱</span>100.00</div>
+                <div class="due-badge">Due 13 Feb 2026</div>
+            </div>
+        </div>
+
+        <div class="section-label">Items</div>
+        <div class="line-item">
+            <div class="line-item-top">
+                <div>
+                    <div class="line-item-name">Plan · 5 Mbps</div>
+                    <div class="line-item-period">25 Jun 2026 – 24 Jul 2026</div>
+                </div>
+                <div class="line-item-total">₱100.00</div>
+            </div>
+            <div class="line-item-meta">
+                <div class="line-meta-item">
+                    <span class="line-meta-label">Unit Price</span>
+                    <span class="line-meta-val">₱100.00</span>
+                </div>
+                <div class="line-meta-item">
+                    <span class="line-meta-label">Quantity</span>
+                    <span class="line-meta-val">1</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-label">Invoice Details</div>
+        <div class="details">
+            <div class="detail-row">
+                <span class="detail-key">Invoice ID</span>
+                <span class="detail-val">#000005</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-key">Created</span>
+                <span class="detail-val">13 Feb 2026</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-key">Due Date</span>
+                <span class="detail-val">13 Feb 2026</span>
+            </div>
+        </div>
+
+        <div class="total-row">
+            <span class="total-label">Total Due</span>
+            <span class="total-val">₱100.00</span>
+        </div>
+
+        <div class="info-box">
+            <div class="info-box-icon">ℹ</div>
+            <div class="info-box-text">
+                You will be redirected to PayMaya to complete this transaction. Do not close the browser until payment is confirmed.
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <a href="{{ route('checkout') }}" class="btn-primary">
+                <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                Proceed to PayMaya
+            </a>
+        </div>
+
+    </div>
+
 </body>
 </html>

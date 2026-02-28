@@ -1,34 +1,79 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payment Successful</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/payment.css') }}">
     <style>
-        body { font-family: Arial, sans-serif; background: #f0f0f0; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .card { background: white; padding: 40px; border-radius: 10px; width: 400px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .check { background: #4caf50; border-radius: 50%; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; color: white; font-size: 30px; }
-        h1 { color: #4caf50; font-size: 22px; }
-        .details { border: 1px solid #eee; border-radius: 8px; padding: 20px; margin-top: 20px; }
-        table { width: 100%; text-align: left; border-collapse: collapse; }
-        td { padding: 6px 0; font-size: 14px; }
-        td:last-child { text-align: right; }
-        .close { color: #999; font-size: 13px; margin-top: 20px; display: block; }
+        :root {
+            --status:        #1aaa6b;
+            --status-bg:     rgba(26, 170, 107, 0.1);
+            --status-border: rgba(26, 170, 107, 0.25);
+        }
     </style>
 </head>
 <body>
-    <div class="card">
-        <div class="check">✓</div>
-        <h1>PAYMENT SUCCESSFUL!</h1>
-        <p>Your payment for Invoice #2023-07 has processed.</p>
-        <div class="details">
-            <table>
-                <tr><td>Amount Paid:</td><td>PHP 1,500.00</td></tr>
-                <tr><td>Invoice ID</td><td>INV-2023-007</td></tr>
-                <tr><td>Customer ID</td><td></td></tr>
-                <tr><td>Transaction ID:</td><td>PMYM-1A4BC-ADSEEF</td></tr>
-                <tr><td>Date:</td><td>2023-10-26</td></tr>
-            </table>
-        </div>
-        <span class="close">You may now close this window</span>
+
+    <div class="topbar">
+        <img src="{{ asset('images/uisp-logo.png') }}" alt="UISP" style="height: 24px; padding: 2px 6px;">
+        <div class="topbar-divider"></div>
+        <span class="topbar-section">Payment</span>
     </div>
+
+    <div class="card">
+
+        <div class="card-header">
+            <div class="status-dot pulse"></div>
+            <span class="card-title">Payment Successful</span>
+            <span class="card-invoice-id">Invoice #000005</span>
+        </div>
+
+        <div class="card-body">
+            <div class="icon-wrap">
+                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="status-title">Payment confirmed</div>
+            <div class="status-desc">
+                Your payment for <span class="invoice-ref">Invoice #000005</span> has been successfully processed.
+            </div>
+            <div class="amount-block">
+                <div class="amount-label">Amount Paid</div>
+                <div class="amount-value"><span class="amount-currency">₱</span>100.00</div>
+            </div>
+        </div>
+
+        <div class="section-label">Transaction Details</div>
+        <div class="details">
+            <div class="detail-row">
+                <span class="detail-key">Transaction ID</span>
+                <span class="detail-val">PMYM-1A4BC-ADSEEF</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-key">Invoice ID</span>
+                <span class="detail-val">#000005</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-key">Customer</span>
+                <span class="detail-val">Monica Bing</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-key">Date</span>
+                <span class="detail-val">13 Feb 2026</span>
+            </div>
+        </div>
+
+        <div class="card-footer">
+            <a href="{{ url('/payment') }}" class="btn-primary">
+                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Go to UISP
+            </a>
+            <div class="footer-note">You may now close this window</div>
+        </div>
+
+    </div>
+
 </body>
 </html>

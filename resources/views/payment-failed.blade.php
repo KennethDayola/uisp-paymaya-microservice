@@ -1,21 +1,59 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Payment Failed</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/payment.css') }}">
     <style>
-        body { font-family: Arial, sans-serif; background: #f0f0f0; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .card { background: white; padding: 40px; border-radius: 10px; width: 400px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        .icon { background: #f44336; border-radius: 50%; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; color: white; font-size: 30px; }
-        h1 { color: #f44336; font-size: 22px; }
-        .btn { background: #4db6ac; color: white; border: none; padding: 15px; width: 100%; font-size: 16px; cursor: pointer; border-radius: 5px; margin-top: 20px; }
+        :root {
+            --status:        #e05252;
+            --status-bg:     rgba(224, 82, 82, 0.1);
+            --status-border: rgba(224, 82, 82, 0.25);
+        }
     </style>
 </head>
 <body>
-    <div class="card">
-        <div class="icon">✕</div>
-        <h1>PAYMENT FAILED!</h1>
-        <p>Your payment for Invoice #2023-007 could not be processed.</p>
-        <p style="color:#999; font-size:13px;">Please check your payment details and try again.</p>
+
+    <div class="topbar">
+        <img src="{{ asset('images/uisp-logo.png') }}" alt="UISP" style="height: 24px; padding: 2px 6px;">
+        <div class="topbar-divider"></div>
+        <span class="topbar-section">Payment</span>
     </div>
+
+    <div class="card">
+
+        <div class="card-header">
+            <div class="status-dot"></div>
+            <span class="card-title">Payment Failed</span>
+            <span class="card-invoice-id">Invoice #000005</span>
+        </div>
+
+        <div class="card-body">
+            <div class="icon-wrap">
+                <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="status-title">Payment could not be processed</div>
+            <div class="status-desc">
+                Your payment for <span class="invoice-ref">Invoice #000005</span> failed. No charges have been made to your account.
+            </div>
+            <div class="status-hint">Please check your payment details and try again.</div>
+        </div>
+
+        <div class="card-footer">
+            <a href="{{ route('checkout') }}" class="btn-primary">
+                <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.54"/></svg>
+                Try Again
+            </a>
+            <a href="{{ url('/payment') }}" class="btn-secondary">
+                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Go to UISP
+            </a>
+        </div>
+
+    </div>
+
 </body>
 </html>
