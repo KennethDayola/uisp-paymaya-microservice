@@ -14,7 +14,8 @@ class UispServiceProvider extends ServiceProvider
     {
         $this->app->singleton(UispService::class, function ($app) {
             return new UispService(
-                config('services.uisp.baseUrl')
+                config('services.uisp.baseUrl'),
+                apiKey: config('services.uisp.apikey')
             );
         });
     }

@@ -4,19 +4,21 @@ namespace App\Services;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Client\PendingRequest;
+use function Pest\Laravel\withHeader;
 
 
 class UispService {
 
     public function __construct(
         protected string $baseUrl,
+        protected string $apiKey,
     ) {}
 
     protected function client(): PendingRequest
     {
-        return Http::baseUrl($this->baseUrl)
-            ->acceptJson()
-            ->asJson();
+        return Http::asJson()
+            ->withHeader("X-Auth-App-Key", $this->apiKey)
+            ->baseUrl($this->baseUrl);
     }
 
     public function registerClient(
@@ -48,6 +50,26 @@ class UispService {
         );
 
         return $this->client()->post('clients', $payload);
+    }
+
+    public function identifyUispUser(int $userId): ?\App\DTOs\UispClientDto {
+        $response = $this->client()->get("/clients/{$userId}");
+
+        if (!$response->successful()) {
+            return null;
+        }
+
+        return \App\DTOs\UispClientDto::fromArray($response->json());
+    }
+
+    public function IdentifyUispInvoice(string $invoiceNumber): ?\App\DTOs\UispInvoiceDto {
+        $response = $this->client()->get("invoices/{$invoiceNumber}");
+
+        if (!$response->successful()) {
+            return null;
+        }
+
+        return \App\DTOs\UispInvoiceDto::fromArray($response->json());
     }
 
 }

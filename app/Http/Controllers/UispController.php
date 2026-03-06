@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Services\JwtService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class UispController extends Controller
 {
@@ -16,6 +17,7 @@ class UispController extends Controller
     ) {
     }
 
+    // # Close function
     public function registerClient(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -70,7 +72,6 @@ class UispController extends Controller
         ], $response->status());
     }
 
-
     public function registerFromInvoice(Request $request): RedirectResponse
     {
         $defaults = [
@@ -115,5 +116,16 @@ class UispController extends Controller
             'invoice' => $invoice,
             'token' => $token,
         ]);
+    }
+    // # Close function
+    public function Invoice(Request $request, string $invoiceNo): View |RedirectResponse {
+        if (!$request->attributes->has('uisp_user') || !$request->attributes->has('invoice')) {
+            abort(404, 'User or Invoice not found');
+        }
+
+        $invoice = $request->attributes->get('invoice');
+        $user = $request->attributes->get('uisp_user');
+
+        return view('payment', compact('user','invoice'));
     }
 }

@@ -37,11 +37,12 @@ return [
 
     'uisp' => [
         'baseUrl' => env('UISP_BASE_URL'),
+        'apikey'=> env('UISP_AUTHORIZATION_KEY'),
     ],
 
     'jwt' => [
-        'secret' => env('MICROSERVICE_SECRET_KEY'),
-        'algo'   => 'HS256',
+        'secret' => env('MICROSERVICE_JWT_SECRET_KEY'),
+        'algo'   => env('MICROSERVICE_ALGO_KEY', 'HS256'),
     ],
 
     'paymaya' => [

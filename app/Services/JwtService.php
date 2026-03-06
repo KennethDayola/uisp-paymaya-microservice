@@ -7,14 +7,10 @@ use Firebase\JWT\Key;
 
 class JwtService
 {
-    protected string $secret;
-    protected string $algo;
-
-    public function __construct()
-    {
-        $this->secret = (string) config('services.jwt.secret', 'change-this-secret');
-        $this->algo = (string) config('services.jwt.algo', 'HS256');
-    }
+    public function __construct(
+        protected string $jwt_secret,
+        protected string $algo_key
+    ){}
 
     public function createToken(array $claims, int $ttlSeconds = 3600): string
     {
@@ -25,12 +21,12 @@ class JwtService
             'exp' => $now + $ttlSeconds,
         ], $claims);
 
-        return JWT::encode($payload, $this->secret, $this->algo);
+        return JWT::encode($payload, $this->jwt_secret, $this->algo_key);
     }
 
     public function parseToken(string $token): array
     {
-        $decoded = JWT::decode($token, new Key($this->secret, $this->algo));
+        $decoded = JWT::decode($token, new Key($this->jwt_secret, $this->algo_key));
 
         return (array) $decoded;
     }

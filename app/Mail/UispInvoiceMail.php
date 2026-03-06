@@ -21,7 +21,6 @@ class UispInvoiceMail extends Mailable
         public string $invoiceNumber,
         public string $dueDate,
         public float $totalDue,
-        /** @var array<int, array{description:string, amount:float}> */
         public array $items,
         public string $payUrl,
     ) {
