@@ -6,7 +6,12 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\UispController;
 use App\Http\Controllers\PayMayaController;
+use App\Http\Controllers\PayMayaWebhookController;
 use App\Http\Controllers\InvoiceMailController;
+
+// PayMaya Webhook - Must be accessible without authentication
+Route::post('/paymaya/webhook', [PayMayaWebhookController::class, 'handleWebhook'])
+    ->name('paymaya.webhook');
 
 Route::prefix('uisp')->group(function () {
     Route::post('/clients/register', [UispController::class, 'registerClient']);
