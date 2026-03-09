@@ -11,9 +11,7 @@ class Invoice extends Model
         'invoice_no',
         'uisp_customer_id',
         'payment_id',
-        'status', // added — UNPAID, PAID, FAILED
     ];
-
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);

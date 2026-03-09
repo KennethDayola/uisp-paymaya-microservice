@@ -18,43 +18,34 @@ class PaymentWebhook extends Model
     ];
 
     protected $casts = [
-        'payload' => 'array',
-        'headers' => 'array',
+        'payload'      => 'array',
+        'headers'      => 'array',
         'processed_at' => 'datetime',
     ];
 
-    /**
-     * Mark webhook as processed
-     */
     public function markAsProcessed(): void
     {
         $this->update([
-            'status' => 'PROCESSED',
+            'status'       => 'PROCESSED',
             'processed_at' => now(),
         ]);
     }
 
-    /**
-     * Mark webhook as failed
-     */
-    public function markAsFailed(string $errorMessage): void
+    public function markAsFailed(string $error): void
     {
         $this->update([
-            'status' => 'FAILED',
-            'error_message' => $errorMessage,
-            'processed_at' => now(),
+            'status'        => 'FAILED',
+            'error_message' => $error,
+            'processed_at'  => now(),
         ]);
     }
 
-    /**
-     * Mark webhook as ignored
-     */
     public function markAsIgnored(string $reason): void
     {
         $this->update([
-            'status' => 'IGNORED',
+            'status'        => 'IGNORED',
             'error_message' => $reason,
-            'processed_at' => now(),
+            'processed_at'  => now(),
         ]);
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ValidateUispInvoice;
 use App\Mail\PaymentConfirmationMail;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\UispController;
@@ -20,8 +21,8 @@ Route::prefix('uisp')->group(function () {
 
     // working service of uisp implemented v2
     Route::get('/invoice/{invoiceNo}', [UispController::class, 'Invoice'])
-    ->name('uisp.invoice')
-    ->middleware(ValidateUispInvoice::class);
+        ->name('uisp.invoice')
+        ->middleware(ValidateUispInvoice::class);
 
     // partial fire email endpoint
     Route::post('/invoice/{invoiceNo}/send-mail', [InvoiceMailController::class, 'sendInvoiceMail'])
@@ -37,15 +38,60 @@ Route::prefix('paymaya')->group(function () {
     Route::get('/start', [PayMayaController::class, 'startPayment'])
         ->name('payment.start');
 
-    Route::get('/checkout', [PayMayaController::class, 'checkout'])
+    Route::get('/checkout/{invoiceNo}', [PayMayaController::class, 'checkout'])
         ->name('checkout');
 
-    Route::get('/payment/success', function () { 
-        Mail::to(config('mail.from.address'))->send(new PaymentConfirmationMail());
-        return view('payment-success');
-    })->name('payment.success');
-    
-    Route::get('/payment/failed', fn() => view('payment-failed'))->name('payment.failed');
-    Route::get('/payment/cancelled', fn() => view('payment-cancelled'))->name('payment.cancelled');
-});
+    Route::get('/payment/success', function (Request $request) {
+        $invoiceNo = $request->query('invoiceNo');
+        $invoice = null;
+        $payment = null;
 
+        if ($invoiceNo) {
+            $invoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)
+                ->with('payment')
+                ->first();
+
+            if ($invoice) {
+                $invoice->payment->markAsPaid();
+                $payment = $invoice->payment;
+            }
+        }
+
+        return view('payment-success', compact('invoice', 'payment'));
+    })->name('payment.success');
+
+    Route::get('/payment/failed', function (Request $request) {
+        $invoiceNo = $request->query('invoiceNo');
+        $invoice = null;
+        $payment = null;
+
+        if ($invoiceNo) {
+            $invoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)
+                ->with('payment')
+                ->first();
+
+            if ($invoice) {
+                $invoice->payment->markAsFailed();
+                $payment = $invoice->payment;
+            }
+        }
+
+        return view('payment-failed', compact('invoice', 'payment'));
+    })->name('payment.failed');
+
+    Route::get('/payment/cancelled', function (Request $request) {
+        $invoiceNo = $request->query('invoiceNo');
+        $invoice = null;
+        $payment = null;
+
+        if ($invoiceNo) {
+            $invoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)
+                ->with('payment')
+                ->first();
+
+            $payment = $invoice?->payment;
+        }
+
+        return view('payment-cancelled', compact('invoice', 'payment'));
+    })->name('payment.cancelled');
+});

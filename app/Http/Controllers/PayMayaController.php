@@ -3,69 +3,88 @@
 namespace App\Http\Controllers;
 
 use App\Services\PayMayaService;
+use App\Services\UispService;
 use App\Services\JwtService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class PayMayaController extends Controller
 {
-    protected $payMaya;
-    protected JwtService $jwtService;
+    public function __construct(
+        protected PayMayaService $payMaya,
+        protected UispService $uispService,
+        protected JwtService $jwtService,
+    ) {}
 
-    public function __construct(PayMayaService $payMaya, JwtService $jwtService)
+    // public function startPayment(): RedirectResponse
+    // {
+    //     $claims = [
+    //         'sub' => 'invoice-user',
+    //         'invoice_id' => 'INV-2023-007',
+    //     ];
+
+    //     $token = $this->jwtService->createToken($claims, 3600);
+
+    //     return redirect()->route('checkout')
+    //         ->withCookie(cookie('auth_token', $token, 60));
+    // }
+
+    public function checkout(Request $request, string $invoiceNo): RedirectResponse
     {
-        $this->payMaya = $payMaya;
-        $this->jwtService = $jwtService;
-    }
+        $invoiceUser = $this->uispService->IdentifyUispInvoice($invoiceNo);
+        $clientId    = $invoiceUser?->clientId;
+        $user        = $clientId ? $this->uispService->identifyUispUser($clientId) : null;
 
-    public function startPayment(): RedirectResponse
-    {
-        $claims = [
-            'sub' => 'invoice-user',
-            'invoice_id' => 'INV-2023-007',
-        ];
+        if (!$invoiceUser || !$user) {
+            return redirect()->route('payment.failed');
+        }
 
-        $token = $this->jwtService->createToken($claims, 3600);
+        $items = collect($invoiceUser->items ?? [])->map(fn($item) => [
+            'name'        => $item['label']    ?? 'Service Fee',
+            'quantity'    => $item['quantity'] ?? 1,
+            'code'        => $invoiceNo,
+            'description' => $item['label']    ?? 'Service Fee',
+            'amount'      => ['value' => $item['price'] ?? 0],
+            'totalAmount' => ['value' => $item['total'] ?? 0],
+        ])->values()->all();
 
-        return redirect()->route('checkout')
-            ->withCookie(cookie('auth_token', $token, 60));
-    }
-
-    public function checkout()
-    {
         $data = [
             'totalAmount' => [
-                'value'    => 1500,
+                'value'    => $invoiceUser->amountToPay,
                 'currency' => 'PHP',
                 'details'  => [
-                    'subtotal'      => 1500,
+                    'subtotal'      => $invoiceUser->amountToPay,
                     'discount'      => 0,
                     'tax'           => 0,
                     'shippingFee'   => 0,
                     'serviceCharge' => 0,
-                ]
+                ],
             ],
-            'items' => [[
-                'name'        => 'Monthly Service Fee',
-                'quantity'    => 1,
-                'code'        => 'INV-2023-007',
-                'description' => 'Monthly Service Fee',
-                'amount'      => ['value' => 1500],
-                'totalAmount' => ['value' => 1500],
-            ]],
-            'redirectUrl' => [
-                'success' => route('payment.success'),
-                'failure' => route('payment.failed'),
-                'cancel'  => route('payment.cancelled'),
-            ],
-            'requestReferenceNumber' => 'INV-2023-007',
+            'items'                  => $items,
+           'redirectUrl' => [
+            'success' => route('payment.success')   . '?invoiceNo=' . $invoiceNo,
+            'failure' => route('payment.failed')    . '?invoiceNo=' . $invoiceNo,
+            'cancel'  => route('payment.cancelled') . '?invoiceNo=' . $invoiceNo,
+        ],
+            'requestReferenceNumber' => $invoiceNo,
         ];
 
         $response = $this->payMaya->createCheckout($data);
 
         if (isset($response['redirectUrl'])) {
+            // Update placeholder maya_checkout_id with real one
+            $localInvoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)->first();
+            if ($localInvoice) {
+                $localInvoice->payment->update([
+                    'maya_checkout_id' => $response['checkoutId'],
+                    'payment_status'   => 'PENDING_PAYMENT',
+                ]);
+            }
+
             return redirect($response['redirectUrl']);
         }
 
-        return back()->with('error', 'Payment failed to initialize. ' . json_encode($response));
+        return redirect()->route('payment.failed')
+            ->with('error', 'Payment failed to initialize. ' . json_encode($response));
     }
 }

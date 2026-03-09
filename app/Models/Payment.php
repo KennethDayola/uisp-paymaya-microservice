@@ -3,82 +3,55 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Payment extends Model
 {
-    use HasUuids;
-
     protected $fillable = [
-        'invoice_id',
-        'paymaya_checkout_id',
-        'paymaya_payment_id',
-        'idempotency_key',
-        'amount',
-        'currency',
-        'status',
         'payment_method',
-        'receipt_number',
+        'payment_status',
+        'total_amount',
         'paid_at',
-        'expired_at',
-        'failure_reason',
-        'paymaya_response',
-        'metadata',
+        'maya_checkout_id',
     ];
 
     protected $casts = [
-        'amount'           => 'decimal:2',
-        'paid_at'          => 'datetime',
-        'expired_at'       => 'datetime',
-        'paymaya_response' => 'array',
-        'metadata'         => 'array',
+        'total_amount' => 'decimal:2',
+        'paid_at'      => 'datetime',
     ];
 
-    public function invoice(): BelongsTo
+    public function invoices(): HasMany
     {
-        return $this->belongsTo(Invoice::class);
-    }
-
-    public function webhooks(): HasMany
-    {
-        return $this->hasMany(PaymentWebhook::class, 'payment_id');
+        return $this->hasMany(Invoice::class);
     }
 
     public function markAsPaid(): void
     {
-        if ($this->isSuccessful()) return; // guard against double-processing
+        if ($this->isSuccessful()) return;
 
         $this->update([
-            'status'  => 'PAYMENT_SUCCESS',
-            'paid_at' => now(),
+            'payment_status' => 'PAYMENT_SUCCESS',
+            'paid_at'        => now(),
         ]);
     }
 
-    public function markAsFailed(string $reason = null): void
+    public function markAsFailed(): void
     {
-        $this->update([
-            'status'         => 'PAYMENT_FAILED',
-            'failure_reason' => $reason,
-        ]);
+        $this->update(['payment_status' => 'PAYMENT_FAILED']);
     }
 
     public function markAsExpired(): void
     {
-        $this->update([
-            'status'     => 'PAYMENT_EXPIRED',
-            'expired_at' => now(),
-        ]);
+        $this->update(['payment_status' => 'PAYMENT_EXPIRED']);
     }
 
     public function isSuccessful(): bool
     {
-        return $this->status === 'PAYMENT_SUCCESS';
+        return $this->payment_status === 'PAYMENT_SUCCESS';
     }
 
     public function isPending(): bool
     {
-        return $this->status === 'PENDING';
+        return $this->payment_status === 'PENDING_PAYMENT';
     }
 }

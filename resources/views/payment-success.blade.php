@@ -28,7 +28,7 @@
         <div class="card-header">
             <div class="status-dot pulse"></div>
             <span class="card-title">Payment Successful</span>
-            <span class="card-invoice-id">Invoice #000005</span>
+            <span class="card-invoice-id">Invoice #{{ $invoice->invoice_no ?? 'N/A' }}</span>
         </div>
 
         <div class="card-body">
@@ -37,11 +37,11 @@
             </div>
             <div class="status-title">Payment confirmed</div>
             <div class="status-desc">
-                Your payment for <span class="invoice-ref">Invoice #000005</span> has been successfully processed.
+                Your payment for <span class="invoice-ref">Invoice #{{ $invoice->invoice_no ?? 'N/A' }}</span> has been successfully processed.
             </div>
             <div class="amount-block">
                 <div class="amount-label">Amount Paid</div>
-                <div class="amount-value"><span class="amount-currency">₱</span>100.00</div>
+                <div class="amount-value"><span class="amount-currency">₱</span>{{ number_format($payment->total_amount ?? 0, 2) }}</div>
             </div>
         </div>
 
@@ -49,19 +49,15 @@
         <div class="details">
             <div class="detail-row">
                 <span class="detail-key">Transaction ID</span>
-                <span class="detail-val">PMYM-1A4BC-ADSEEF</span>
+                <span class="detail-val">{{ $payment->maya_checkout_id ?? 'N/A' }}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-key">Invoice ID</span>
-                <span class="detail-val">#000005</span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-key">Customer</span>
-                <span class="detail-val">Monica Bing</span>
+                <span class="detail-val">#{{ $invoice->invoice_no ?? 'N/A' }}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-key">Date</span>
-                <span class="detail-val">13 Feb 2026</span>
+                <span class="detail-val">{{ $payment->paid_at?->format('d M Y') ?? 'N/A' }}</span>
             </div>
         </div>
 

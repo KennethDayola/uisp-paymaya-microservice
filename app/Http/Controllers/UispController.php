@@ -117,15 +117,32 @@ class UispController extends Controller
             'token' => $token,
         ]);
     }
-    // # Close function
-    public function Invoice(Request $request, string $invoiceNo): View |RedirectResponse {
+    public function Invoice(Request $request, string $invoiceNo): View|RedirectResponse
+    {   
         if (!$request->attributes->has('uisp_user') || !$request->attributes->has('invoice')) {
             abort(404, 'User or Invoice not found');
         }
 
-        $invoice = $request->attributes->get('invoice');
-        $user = $request->attributes->get('uisp_user');
+        $invoice = $request->attributes->get('invoice'); // UispInvoiceDto
+        $user    = $request->attributes->get('uisp_user'); // UispClientDto
 
-        return view('payment', compact('user','invoice'));
+        // Save to DB if not already saved
+        $existingInvoice = \App\Models\Invoice::where('invoice_no', $invoice->number)->first();
+
+        if (!$existingInvoice) {
+            $payment = \App\Models\Payment::create([
+                'payment_status'   => 'UNPAID',
+                'total_amount'     => $invoice->amountToPay,
+                'maya_checkout_id' => 'PENDING_' . $invoice->number,
+            ]);
+
+            \App\Models\Invoice::create([
+                'invoice_no'       => $invoice->number,
+                'uisp_customer_id' => $user->id,
+                'payment_id'       => $payment->id,
+            ]);
+        }
+
+        return view('payment', compact('user', 'invoice'));
     }
 }
