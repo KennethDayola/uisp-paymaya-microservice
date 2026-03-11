@@ -126,6 +126,17 @@ class UispController extends Controller
         $invoice = $request->attributes->get('invoice'); // UispInvoiceDto
         $user    = $request->attributes->get('uisp_user'); // UispClientDto
 
+        // Check if invoice is overdue
+        if ($invoice->dueDate) {
+            $dueDate = \Carbon\Carbon::parse($invoice->dueDate);
+            if ($dueDate->isPast()) {
+                return view('payment-overdue', [
+                    'invoiceNo' => $invoice->number,
+                    'dueDate' => $invoice->dueDate,
+                ]);
+            }
+        }
+
         // Save to DB if not already saved
         $existingInvoice = \App\Models\Invoice::where('invoice_no', $invoice->number)->first();
 
@@ -136,10 +147,19 @@ class UispController extends Controller
                 'maya_checkout_id' => 'PENDING_' . $invoice->number,
             ]);
 
-            \App\Models\Invoice::create([
+            $existingInvoice = \App\Models\Invoice::create([
                 'invoice_no'       => $invoice->number,
                 'uisp_customer_id' => $user->id,
                 'payment_id'       => $payment->id,
+            ]);
+        }
+
+        // Check if invoice is already paid
+        $payment = $existingInvoice->payment;
+        if ($payment && $payment->isSuccessful()) {
+            return view('payment-already-paid', [
+                'invoice' => $existingInvoice,
+                'payment' => $payment,
             ]);
         }
 

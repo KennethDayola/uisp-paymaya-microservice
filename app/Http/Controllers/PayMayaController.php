@@ -39,6 +39,29 @@ class PayMayaController extends Controller
             return redirect()->route('payment.failed');
         }
 
+        // Check if invoice is overdue
+        if ($invoiceUser->dueDate) {
+            $dueDate = \Carbon\Carbon::parse($invoiceUser->dueDate);
+            if ($dueDate->isPast()) {
+                return view('payment-overdue', [
+                    'invoiceNo' => $invoiceUser->number,
+                    'dueDate' => $invoiceUser->dueDate,
+                ]);
+            }
+        }
+
+        // Check if invoice is already paid
+        $existingInvoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)->first();
+        if ($existingInvoice) {
+            $payment = $existingInvoice->payment;
+            if ($payment && $payment->isSuccessful()) {
+                return view('payment-already-paid', [
+                    'invoice' => $existingInvoice,
+                    'payment' => $payment,
+                ]);
+            }
+        }
+
         $items = collect($invoiceUser->items ?? [])->map(fn($item) => [
             'name'        => $item['label']    ?? 'Service Fee',
             'quantity'    => $item['quantity'] ?? 1,

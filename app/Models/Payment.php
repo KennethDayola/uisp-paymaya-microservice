@@ -27,12 +27,16 @@ class Payment extends Model
 
     public function markAsPaid(): void
     {
-        if ($this->isSuccessful()) return;
+        $updated = Payment::where('id', $this->id)
+            ->where('payment_status', '!=', 'PAYMENT_SUCCESS')
+            ->update([
+                'payment_status' => 'PAYMENT_SUCCESS',
+                'paid_at'        => now(),
+            ]);
 
-        $this->update([
-            'payment_status' => 'PAYMENT_SUCCESS',
-            'paid_at'        => now(),
-        ]);
+        if ($updated) {
+            $this->refresh();
+        }
     }
 
     public function markAsFailed(): void

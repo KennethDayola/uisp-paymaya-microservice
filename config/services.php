@@ -48,6 +48,6 @@ return [
     'paymaya' => [
         'base_url'   => env('PAYMAYA_BASE_URL', 'https://pg-sandbox.paymaya.com'),
         'public_key' => env('PAYMAYA_PUBLIC_KEY'),
+        'secret_key' => env('PAYMAYA_SECRET_KEY'), 
     ],
-
 ];
