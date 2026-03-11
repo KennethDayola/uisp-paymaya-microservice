@@ -13,6 +13,7 @@ class Payment extends Model
         'total_amount',
         'paid_at',
         'maya_checkout_id',
+        'is_synced_to_uisp',
     ];
 
     protected $casts = [

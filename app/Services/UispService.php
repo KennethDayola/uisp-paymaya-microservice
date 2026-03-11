@@ -72,4 +72,27 @@ class UispService {
         return \App\DTOs\UispInvoiceDto::fromArray($response->json());
     }
 
+    public function syncPaymentToUisp(int $clientId, float $amount, array $invoiceIds = []): ?\App\DTOs\UispPayStatusDto {
+        $payload = new \App\DTOs\UispPayStatusDto(
+            clientId : $clientId,
+            amount: $amount,
+            invoiceIds: $invoiceIds
+        );
+
+
+        try {
+            $response = $this->client()->post("payments", $payload->toArray());
+
+            if (!$response->successful()) {
+                $errorBody = $response->body();
+                \Illuminate\Support\Facades\Log::error('UISP Payment Sync Failed', ['body' => $errorBody]);
+                throw new \Exception("UISP API Error: " . $errorBody);
+            }
+
+            return \App\DTOs\UispPayStatusDto::fromArray($response->json());
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Failed to sync payment. Reason: " . $e->getMessage(), ['exception' => $e]);
+            return null;
+        }
+    }
 }
