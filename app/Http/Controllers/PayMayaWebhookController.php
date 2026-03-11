@@ -2,18 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentWebhook;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Http;
 
 class PayMayaWebhookController extends Controller
 {
-    protected bool $verifyWebhook = false;
-    
     public function handleWebhook(Request $request): JsonResponse
     {
         $payload         = $request->all();
@@ -27,44 +24,39 @@ class PayMayaWebhookController extends Controller
             'reference'     => $referenceNumber,
         ]);
 
-        // Deduplication
-        $alreadyProcessed = PaymentWebhook::where('checkout_id', $checkoutId)
-            ->where('event_type', $paymentStatus)
-            ->where('status', 'PROCESSED')
-            ->exists();
+        // Atomic dedup — unique constraint handles the race at DB level
+        try {
+            $webhookRecord = PaymentWebhook::firstOrCreate(
+                [
+                    'checkout_id' => $checkoutId,
+                    'event_type'  => $paymentStatus ?? 'UNKNOWN',
+                ],
+                [
+                    'reference_number' => $referenceNumber,
+                    'payload'          => $payload,
+                    'headers'          => $request->headers->all(),
+                    'status'           => 'RECEIVED',
+                ]
+            );
 
-        if ($alreadyProcessed) {
-            Log::info('Duplicate webhook ignored', ['checkout_id' => $checkoutId]);
+            if (!$webhookRecord->wasRecentlyCreated) {
+                Log::info('Duplicate webhook ignored', ['checkout_id' => $checkoutId]);
+                return response()->json(['received' => true], 200);
+            }
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Concurrent request hit the unique constraint — safe to ignore
+            Log::info('Duplicate webhook blocked by DB constraint', [
+                'checkout_id' => $checkoutId,
+            ]);
             return response()->json(['received' => true], 200);
         }
-
-        $payment = Payment::where('maya_checkout_id', $checkoutId)->first();
-
-        $webhookRecord = PaymentWebhook::create([
-            'event_type'       => $paymentStatus ?? 'UNKNOWN',
-            'checkout_id'      => $checkoutId,
-            'reference_number' => $referenceNumber,
-            'payload'          => $payload,
-            'headers'          => $request->headers->all(),
-            'status'           => 'RECEIVED',
-        ]);
 
         Log::info('Webhook record stored', [
             'webhook_id'  => $webhookRecord->id,
             'checkout_id' => $checkoutId,
         ]);
 
-        // Verify with Maya independently
-        if ($checkoutId && $this->verifyWebhook) {
-            $verified = $this->verifyWithMaya($checkoutId);
-            if ($verified) {
-                $paymentStatus = $verified['paymentStatus'] ?? $paymentStatus;
-                Log::info('Maya verification result', [
-                    'checkout_id'     => $checkoutId,
-                    'verified_status' => $paymentStatus,
-                ]);
-            }
-        }
+        $payment = Payment::where('maya_checkout_id', $checkoutId)->first();
 
         return match ($paymentStatus) {
             'PAYMENT_SUCCESS' => $this->handlePaymentSuccess($payload, $webhookRecord, $payment),
@@ -74,46 +66,56 @@ class PayMayaWebhookController extends Controller
         };
     }
 
-
-    protected function verifyWithMaya(string $checkoutId): ?array
-    {
-        try {
-            $response = Http::withBasicAuth(config('services.maya.secret_key'), '')
-                ->get("https://pg.paymaya.com/checkout/v1/checkouts/{$checkoutId}");
-
-            if ($response->successful()) {
-                return $response->json();
-            }
-        } catch (\Exception $e) {
-            Log::warning('Maya verification failed', ['error' => $e->getMessage()]);
-        }
-
-        return null;
-    }
-
     protected function handlePaymentSuccess(
         array $payload,
         PaymentWebhook $webhookRecord,
         ?Payment $payment
     ): JsonResponse {
-        if (!$payment) {
-            Log::error('Payment row not found for success webhook', [
+        try {
+            if (!$payment) {
+                Log::error('Payment row not found for success webhook', [
+                    'checkout_id' => $payload['id'] ?? null,
+                ]);
+                $webhookRecord->markAsFailed('Payment row not found');
+                return response()->json(['received' => true], 200);
+            }
+
+            DB::transaction(function () use ($payment, $webhookRecord, $payload) {
+                // Lock the row so concurrent requests queue up
+                $freshPayment = Payment::where('id', $payment->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($freshPayment->isSuccessful()) {
+                    // Already paid — flag this checkout_id for manual void
+                    Log::warning('Duplicate payment detected — void required', [
+                        'duplicate_checkout_id' => $payload['id'] ?? null,
+                        'original_payment_id'   => $freshPayment->id,
+                    ]);
+
+                    $webhookRecord->markAsRequiresVoid(
+                        // TODO: replace with automatic voidWithMaya($payload['id']) call
+                        'Second session paid for already-fulfilled order — manual void required in Maya sandbox dashboard'
+                    );
+                    return;
+                }
+
+                $freshPayment->markAsPaid();
+                $webhookRecord->markAsProcessed();
+
+                Log::info('Payment marked as paid via webhook', [
+                    'checkout_id' => $payload['id'] ?? null,
+                    'payment_id'  => $freshPayment->id,
+                    'paid_at'     => $freshPayment->paid_at,
+                ]);
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to process success webhook', [
                 'checkout_id' => $payload['id'] ?? null,
+                'error'       => $e->getMessage(),
             ]);
-            $webhookRecord->markAsFailed('Payment row not found');
-            return response()->json(['received' => true], 200);
+            $webhookRecord->markAsFailed($e->getMessage());
         }
-
-        // Update payment status to PAYMENT_SUCCESS + set paid_at
-        $payment->markAsPaid();
-
-        $webhookRecord->markAsProcessed();
-
-        Log::info('Payment marked as paid via webhook', [
-            'checkout_id' => $payload['id'] ?? null,
-            'payment_id'  => $payment->id,
-            'paid_at'     => $payment->paid_at,
-        ]);
 
         return response()->json(['received' => true], 200);
     }
@@ -123,19 +125,31 @@ class PayMayaWebhookController extends Controller
         PaymentWebhook $webhookRecord,
         ?Payment $payment
     ): JsonResponse {
-        if ($payment) {
-            $payment->markAsFailed();
-            Log::warning('Payment marked as failed via webhook', [
-                'checkout_id' => $payload['id'] ?? null,
-                'payment_id'  => $payment->id,
-            ]);
-        } else {
-            Log::error('Payment row not found for failed webhook', [
-                'checkout_id' => $payload['id'] ?? null,
-            ]);
-        }
+        try {
+            if (!$payment) {
+                Log::error('Payment row not found for failed webhook', [
+                    'checkout_id' => $payload['id'] ?? null,
+                ]);
+                $webhookRecord->markAsFailed('Payment row not found');
+                return response()->json(['received' => true], 200);
+            }
 
-        $webhookRecord->markAsProcessed();
+            DB::transaction(function () use ($payment, $webhookRecord, $payload) {
+                $payment->markAsFailed();
+                $webhookRecord->markAsProcessed();
+
+                Log::warning('Payment marked as failed via webhook', [
+                    'checkout_id' => $payload['id'] ?? null,
+                    'payment_id'  => $payment->id,
+                ]);
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to process failed webhook', [
+                'checkout_id' => $payload['id'] ?? null,
+                'error'       => $e->getMessage(),
+            ]);
+            $webhookRecord->markAsFailed($e->getMessage());
+        }
 
         return response()->json(['received' => true], 200);
     }
@@ -145,19 +159,31 @@ class PayMayaWebhookController extends Controller
         PaymentWebhook $webhookRecord,
         ?Payment $payment
     ): JsonResponse {
-        if ($payment) {
-            $payment->markAsExpired();
-            Log::warning('Payment marked as expired via webhook', [
-                'checkout_id' => $payload['id'] ?? null,
-                'payment_id'  => $payment->id,
-            ]);
-        } else {
-            Log::error('Payment row not found for expired webhook', [
-                'checkout_id' => $payload['id'] ?? null,
-            ]);
-        }
+        try {
+            if (!$payment) {
+                Log::error('Payment row not found for expired webhook', [
+                    'checkout_id' => $payload['id'] ?? null,
+                ]);
+                $webhookRecord->markAsFailed('Payment row not found');
+                return response()->json(['received' => true], 200);
+            }
 
-        $webhookRecord->markAsProcessed();
+            DB::transaction(function () use ($payment, $webhookRecord, $payload) {
+                $payment->markAsExpired();
+                $webhookRecord->markAsProcessed();
+
+                Log::warning('Payment marked as expired via webhook', [
+                    'checkout_id' => $payload['id'] ?? null,
+                    'payment_id'  => $payment->id,
+                ]);
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to process expired webhook', [
+                'checkout_id' => $payload['id'] ?? null,
+                'error'       => $e->getMessage(),
+            ]);
+            $webhookRecord->markAsFailed($e->getMessage());
+        }
 
         return response()->json(['received' => true], 200);
     }
