@@ -72,16 +72,18 @@ class UispService {
         return \App\DTOs\UispInvoiceDto::fromArray($response->json());
     }
 
-    public function syncPaymentToUisp(int $clientId, float $amount, array $invoiceIds = []): ?\App\DTOs\UispPayStatusDto {
+    public function syncPaymentToUisp(int $clientId, float $amount, array $invoiceIds = [], $methodId): ?\App\DTOs\UispPayStatusDto {
         $payload = new \App\DTOs\UispPayStatusDto(
             clientId : $clientId,
             amount: $amount,
-            invoiceIds: $invoiceIds
+            invoiceIds: $invoiceIds,
+            methodId: $methodId
         );
 
 
         try {
             $response = $this->client()->post("payments", $payload->toArray());
+
 
             if (!$response->successful()) {
                 $errorBody = $response->body();
@@ -94,5 +96,62 @@ class UispService {
             \Illuminate\Support\Facades\Log::error("Failed to sync payment. Reason: " . $e->getMessage(), ['exception' => $e]);
             return null;
         }
+    }
+
+    public function getPaymentMethods(): array {
+        $response = $this->client()->get('payment-methods');
+        
+        if (!$response->successful()) {
+            return [];
+        }
+
+        return array_map(
+            fn($item) => \App\DTOs\UispPaymentMethodDto::fromArray($item),
+            $response->json()
+        );
+    }
+
+    public function getPaymentMethodByName(string $name): ?\App\DTOs\UispPaymentMethodDto {
+        $methods = $this->getPaymentMethods();
+        
+        foreach ($methods as $method) {
+            if ($method->toArray()['name'] === $name) {
+                return $method;
+            }
+        }
+
+        return null;
+    }
+
+    public function createUispPaymentMethod($payment_method, $isVisible = true): ?\App\DTOs\UispPaymentMethodDto {
+        $fullName = $payment_method . " from uisp microservice";
+        
+        $existing = $this->getPaymentMethodByName($fullName);
+        if ($existing) {
+            return $existing;
+        }
+
+        $payload = new \App\DTOs\UispPaymentMethodDto(
+            name: $fullName,
+            isVisible: $isVisible,
+            id: ''
+        );
+
+        $response = $this->client()->post('payment-methods', $payload->toArray());
+        
+        try {
+
+            if (!$response->successful()) {
+                $errorBody = $response->body();
+                \Illuminate\Support\Facades\Log::error('UISP Payment Sync Failed', ['body' => $errorBody]);
+                throw new \Exception("UISP API Error: " . $errorBody);
+            }
+
+            return \App\DTOs\UispPaymentMethodDto::fromArray($response->json());
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Failed to sync payment method. Reason: " . $e->getMessage(), ['exception' => $e]);
+            return null;
+        }
+
     }
 }

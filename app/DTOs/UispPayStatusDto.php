@@ -8,8 +8,9 @@ class UispPayStatusDto {
     public function __construct(
         public readonly int $clientId,
         public readonly float $amount,
-        public readonly string $note = 'Paid via Payment Integration',
+        public readonly string $note = 'Paid via Microservice Payment Integration',
         public readonly ?array $invoiceIds = [],
+        public readonly ?string $methodId,
     ) {}
 
 
@@ -17,8 +18,9 @@ class UispPayStatusDto {
         return new self (
             clientId : $data["clientId"] ?? null,
             amount: $data["amount"] ?? 0,
-            note: $data["Paid via Payment Integration"] ?? '',
-            invoiceIds: $data["invoiceIds"] ?? []
+            note: $data["note"] ?? '',
+            invoiceIds: $data["invoiceIds"] ?? [],
+            methodId: $data["methodId"] ?? null,
         );
     }
 
@@ -27,10 +29,10 @@ class UispPayStatusDto {
             'clientId' => $this->clientId,
             'amount' => $this->amount,
             'note' => $this->note,
-            'invoiceIds'=> $this->invoiceIds
+            'invoiceIds'=> $this->invoiceIds,
+            'methodId' => $this->methodId,
         ];
     }
-
 
 }
 

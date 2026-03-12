@@ -14,6 +14,7 @@ class Payment extends Model
         'paid_at',
         'maya_checkout_id',
         'is_synced_to_uisp',
+        'uisp_method_id',
     ];
 
     protected $casts = [
@@ -37,6 +38,18 @@ class Payment extends Model
 
         if ($updated) {
             $this->refresh();
+
+            // Sync payment method to UISP
+            try {
+                $uispService = app(\App\Services\UispService::class);
+                $uispMethod = $uispService->createUispPaymentMethod($this->payment_method);
+                
+                if ($uispMethod && $uispMethod->getId()) {
+                    $this->update(['uisp_method_id' => $uispMethod->getId()]);
+                }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error("Failed to sync payment method to UISP in markAsPaid. ID: {$this->id}. Error: " . $e->getMessage());
+            }
         }
     }
 
