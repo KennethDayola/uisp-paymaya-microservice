@@ -25,7 +25,7 @@ Route::prefix('uisp')->group(function () {
         ->middleware(ValidateUispInvoice::class);
 
     // partial fire email endpoint
-    Route::post('/invoice/{invoiceNo}/send-mail', [InvoiceMailController::class, 'sendInvoiceMail'])
+    Route::post('/invoice/{invoiceNo}/send-mail', action: [InvoiceMailController::class, 'sendInvoiceMail'])
         ->name('uisp.invoice.send-mail');
 });
 

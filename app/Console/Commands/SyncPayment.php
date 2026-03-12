@@ -62,7 +62,7 @@ class SyncPayment extends Command
                 }
             }
 
-            // Only mark as synced if ALL client groupings within this payment succeeded
+            // Only mark as synced if all client groupings within this payment succeeded
             if ($allSuccessful) {
                 Payment::where("id", $payment->id)->update(['is_synced_to_uisp' => true]);
             }
