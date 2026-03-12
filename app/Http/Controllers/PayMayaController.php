@@ -7,6 +7,7 @@ use App\Services\UispService;
 use App\Services\JwtService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use illuminate\Contracts\View\View;
 
 class PayMayaController extends Controller
 {
@@ -29,7 +30,7 @@ class PayMayaController extends Controller
     //         ->withCookie(cookie('auth_token', $token, 60));
     // }
 
-    public function checkout(Request $request, string $invoiceNo): RedirectResponse
+    public function checkout(Request $request, string $invoiceNo): View|RedirectResponse
     {
         $invoiceUser = $this->uispService->IdentifyUispInvoice($invoiceNo);
         $clientId    = $invoiceUser?->clientId;
