@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Services\UispService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use App\Services\JwtService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -13,7 +12,6 @@ class UispController extends Controller
 {
     public function __construct(
         protected UispService $uispService,
-        protected JwtService $jwtService,
     ) {
     }
 
@@ -52,17 +50,6 @@ class UispController extends Controller
         $body = $response->json();
 
         $token = null;
-        if ($response->successful()) {
-            // Use UISP client ID as the JWT subject/identifier
-            $clientId = $body['id'] ?? ($body['data']['id'] ?? null);
-
-            if ($clientId !== null) {
-                $token = $this->jwtService->createToken([
-                    'sub' => $clientId,
-                    'uisp_client_id' => $clientId,
-                ], 3600);
-            }
-        }
 
         return response()->json([
             'success' => $response->successful(),
@@ -105,10 +92,7 @@ class UispController extends Controller
             return redirect()->route('payment.failed');
         }
 
-        $token = $this->jwtService->createToken([
-            'sub' => $clientId,
-            'uisp_client_id' => $clientId,
-        ], 3600);
+        $token = null;
 
         $invoice = $request->query('invoice', 'INV-2023-007');
 

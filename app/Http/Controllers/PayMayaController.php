@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Services\PayMayaService;
 use App\Services\UispService;
-use App\Services\JwtService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use illuminate\Contracts\View\View;
@@ -14,21 +13,7 @@ class PayMayaController extends Controller
     public function __construct(
         protected PayMayaService $payMaya,
         protected UispService $uispService,
-        protected JwtService $jwtService,
     ) {}
-
-    // public function startPayment(): RedirectResponse
-    // {
-    //     $claims = [
-    //         'sub' => 'invoice-user',
-    //         'invoice_id' => 'INV-2023-007',
-    //     ];
-
-    //     $token = $this->jwtService->createToken($claims, 3600);
-
-    //     return redirect()->route('checkout')
-    //         ->withCookie(cookie('auth_token', $token, 60));
-    // }
 
     public function checkout(Request $request, string $invoiceNo): View|RedirectResponse
     {
