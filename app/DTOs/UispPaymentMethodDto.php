@@ -8,7 +8,7 @@ class UispPaymentMethodDto {
 
     public function __construct(
         private readonly string $name,
-        private readonly bool $isVisible,
+        private readonly bool $visible,
         private readonly ?string $id = '',
 
     ) {}
@@ -16,7 +16,7 @@ class UispPaymentMethodDto {
     public static function fromArray (array $data): self {
         return new self (
             name: $data["name"] ?? '',
-            isVisible: $data["isVisible"] ?? false,
+            visible: $data["visible"] ?? false,
             id: $data["id"] ?? ''
         );
     }
@@ -24,7 +24,7 @@ class UispPaymentMethodDto {
     public function toArray (): array {
         return [
             "name"=> $this->name,
-            "isVisible"=> $this->isVisible,
+            "visible"=> $this->visible,
         ];
     }
 

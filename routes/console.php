@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('app:sync-payment')->everyMinute()->withoutOverlapping()->appendOutputTo(storage_path('/logs/sync-payment.log'));
+Schedule::command('app:payment-receipt')->everyMinute()->withoutOverlapping()->appendOutputTo(storage_path('/logs/sync-payment.log'));

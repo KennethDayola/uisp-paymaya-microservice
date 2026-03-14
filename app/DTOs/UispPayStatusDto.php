@@ -8,9 +8,10 @@ class UispPayStatusDto {
     public function __construct(
         public readonly int $clientId,
         public readonly float $amount,
+        public readonly ?string $methodId,
         public readonly string $note = 'Paid via Microservice Payment Integration',
         public readonly ?array $invoiceIds = [],
-        public readonly ?string $methodId,
+        public readonly ?int $id = null,
     ) {}
 
 
@@ -21,6 +22,7 @@ class UispPayStatusDto {
             note: $data["note"] ?? '',
             invoiceIds: $data["invoiceIds"] ?? [],
             methodId: $data["methodId"] ?? null,
+            id: $data["id"] ?? null,
         );
     }
 

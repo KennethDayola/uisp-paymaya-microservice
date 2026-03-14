@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table("payments", function (Blueprint $table) {
-            $table->string("uisp_method_id")->after("maya_checkout_id");
+            $table->string("uisp_method_id")->default('')->after("maya_checkout_id");
         });
     }
 

@@ -49,13 +49,24 @@ class SyncPayment extends Command
             $allSuccessful = true;
 
             foreach ($invoicesByClient as $clientId => $invoices) {
+                // Fetch the actual UISP integer IDs for these invoices
+                $invoiceIds = [];
+                foreach ($invoices as $inv) {
+                    $uispInv = $uispService->IdentifyUispInvoice($inv->invoice_no);
+                    if ($uispInv && $uispInv->id) {
+                        $invoiceIds[] = $uispInv->id;
+                    }
+                }
+
                 $response = $uispService->syncPaymentToUisp(
                     (int) $clientId,
-                    (float) $payment->total_amount
+                    (float) $payment->total_amount,
+                    (string) $payment->uisp_method_id,
+                    $invoiceIds
                 );
 
                 if ($response) {
-                    $this->info("Successfully synced payment ID {$payment->id} for client {$clientId}");
+                    $this->info("Successfully synced payment ID {$payment->id} for client {$clientId} and the payment id is here {$response->id}");
                 } else {
                     $allSuccessful = false; 
                     $this->error("Failed to sync payment ID {$payment->id} for client {$clientId}");
@@ -64,7 +75,7 @@ class SyncPayment extends Command
 
             // Only mark as synced if all client groupings within this payment succeeded
             if ($allSuccessful) {
-                Payment::where("id", $payment->id)->update(['is_synced_to_uisp' => true]);
+                Payment::where("id", $payment->id)->update(['is_synced_to_uisp' => true, 'uisp_payment_id' => $response->id]);
             }
         }
     }

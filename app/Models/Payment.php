@@ -14,6 +14,7 @@ class Payment extends Model
         'paid_at',
         'maya_checkout_id',
         'is_synced_to_uisp',
+        'is_receipt_sent',
         'uisp_method_id',
     ];
 

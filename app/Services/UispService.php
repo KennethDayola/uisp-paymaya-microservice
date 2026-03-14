@@ -1,6 +1,7 @@
 <?php 
 namespace App\Services;
 
+use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Client\PendingRequest;
@@ -63,21 +64,27 @@ class UispService {
     }
 
     public function IdentifyUispInvoice(string $invoiceNumber): ?\App\DTOs\UispInvoiceDto {
-        $response = $this->client()->get("invoices/{$invoiceNumber}");
+        $response = $this->client()->get("invoices", ['number' => $invoiceNumber]);
 
         if (!$response->successful()) {
             return null;
         }
 
-        return \App\DTOs\UispInvoiceDto::fromArray($response->json());
+        $invoices = $response->json();
+
+        if (empty($invoices)) {
+            return null;
+        }
+
+        return \App\DTOs\UispInvoiceDto::fromArray($invoices[0]);
     }
 
-    public function syncPaymentToUisp(int $clientId, float $amount, array $invoiceIds = [], $methodId): ?\App\DTOs\UispPayStatusDto {
+    public function syncPaymentToUisp(int $clientId, float $amount, string $methodId, array $invoiceIds = []): ?\App\DTOs\UispPayStatusDto {
         $payload = new \App\DTOs\UispPayStatusDto(
-            clientId : $clientId,
+            clientId: $clientId,
             amount: $amount,
-            invoiceIds: $invoiceIds,
-            methodId: $methodId
+            methodId: $methodId,
+            invoiceIds: $invoiceIds
         );
 
 
@@ -123,7 +130,7 @@ class UispService {
         return null;
     }
 
-    public function createUispPaymentMethod($payment_method, $isVisible = true): ?\App\DTOs\UispPaymentMethodDto {
+    public function createUispPaymentMethod($payment_method, $visible = true): ?\App\DTOs\UispPaymentMethodDto {
         $fullName = $payment_method . " from uisp microservice";
         
         $existing = $this->getPaymentMethodByName($fullName);
@@ -133,7 +140,7 @@ class UispService {
 
         $payload = new \App\DTOs\UispPaymentMethodDto(
             name: $fullName,
-            isVisible: $isVisible,
+            visible: $visible,
             id: ''
         );
 
@@ -144,14 +151,32 @@ class UispService {
             if (!$response->successful()) {
                 $errorBody = $response->body();
                 \Illuminate\Support\Facades\Log::error('UISP Payment Sync Failed', ['body' => $errorBody]);
-                throw new \Exception("UISP API Error: " . $errorBody);
+                throw new Exception("UISP API Error: " . $errorBody);
             }
 
             return \App\DTOs\UispPaymentMethodDto::fromArray($response->json());
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             \Illuminate\Support\Facades\Log::error("Failed to sync payment method. Reason: " . $e->getMessage(), ['exception' => $e]);
             return null;
         }
 
     }
+
+    public function uispReceipt(int $paymentMethodId): bool {
+        try {
+            $response = $this->client()->patch('payments/'.$paymentMethodId.'/send-receipt');
+
+            if (!$response->successful()) {
+                $errorBody = $response->body();
+                \Illuminate\Support\Facades\Log::error('UISP receipt failed', ['body' => $errorBody]);
+                throw new Exception('UISP API ERROR'. $errorBody);
+            }
+
+            return true;
+
+        } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Failed to sync payment method. Reason: " . $e->getMessage(), ['exception' => $e]);
+            return false;
+        }
+    } 
 }
