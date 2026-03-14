@@ -95,11 +95,11 @@ class UispService {
             if (!$response->successful()) {
                 $errorBody = $response->body();
                 \Illuminate\Support\Facades\Log::error('UISP Payment Sync Failed', ['body' => $errorBody]);
-                throw new \Exception("UISP API Error: " . $errorBody);
+                throw new Exception("UISP API Error: " . $errorBody);
             }
 
             return \App\DTOs\UispPayStatusDto::fromArray($response->json());
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             \Illuminate\Support\Facades\Log::error("Failed to sync payment. Reason: " . $e->getMessage(), ['exception' => $e]);
             return null;
         }

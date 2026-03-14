@@ -18,6 +18,9 @@
                 Description
             </th>
             <th align="right" style="border-bottom:1px solid #e5e7eb; font-weight:600; padding-bottom:8px;">
+                Qty
+            </th>
+            <th align="right" style="border-bottom:1px solid #e5e7eb; font-weight:600; padding-bottom:8px;">
                 Amount
             </th>
         </tr>
@@ -26,10 +29,13 @@
         @foreach ($items as $item)
             <tr>
                 <td style="border-bottom:1px solid #f3f4f6; padding:8px 0;">
-                    {{ $item['description'] }}
+                    {{ $item['label'] }}
                 </td>
                 <td align="right" style="border-bottom:1px solid #f3f4f6; padding:8px 0;">
-                    ₱{{ number_format($item['amount'], 2) }}
+                    {{ number_format($item['quantity'], 0) }}
+                </td>
+                <td align="right" style="border-bottom:1px solid #f3f4f6; padding:8px 0;">
+                    ₱{{ number_format($item['price'], 2) }}
                 </td>
             </tr>
         @endforeach

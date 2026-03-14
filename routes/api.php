@@ -15,16 +15,12 @@ Route::post('/paymaya/webhook', [PayMayaWebhookController::class, 'handleWebhook
     ->name('paymaya.webhook');
 
 Route::prefix('uisp')->group(function () {
-    Route::post('/clients/register', [UispController::class, 'registerClient']);
-    Route::get('/invoice/register-and-pay', [UispController::class, 'registerFromInvoice'])
-        ->name('uisp.invoice.register-and-pay');
-
     // working service of uisp implemented v2
     Route::get('/invoice/{invoiceNo}', [UispController::class, 'Invoice'])
         ->name('uisp.invoice')
         ->middleware(ValidateUispInvoice::class);
 
-    // partial fire email endpoint
+    // manual send email to uisp customer
     Route::post('/invoice/{invoiceNo}/send-mail', action: [InvoiceMailController::class, 'sendInvoiceMail'])
         ->name('uisp.invoice.send-mail');
 });
