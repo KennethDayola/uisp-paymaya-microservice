@@ -15,7 +15,6 @@ Route::post('/paymaya/webhook', [PayMayaWebhookController::class, 'handleWebhook
     ->name('paymaya.webhook');
 
 Route::prefix('uisp')->group(function () {
-    // working service of uisp implemented v2
     Route::get('/invoice/{invoiceNo}', [UispController::class, 'Invoice'])
         ->name('uisp.invoice')
         ->middleware(ValidateUispInvoice::class);

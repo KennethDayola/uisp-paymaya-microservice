@@ -16,14 +16,15 @@ class PaymentConfirmationMail extends Mailable
     /**
      * Create a new message instance.
      */
-    public function __construct()
-    {
+    public function __construct(
+        public string $invoiceNumber
+    ) {
     }
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Payment Confirmed - Invoice INV-2023-007',
+            subject: 'Payment Confirmed - Invoice ' . $this->invoiceNumber,
         );
     }
 
@@ -31,6 +32,9 @@ class PaymentConfirmationMail extends Mailable
     {
         return new Content(
             markdown: 'emails.payment-confirmation',
+            with: [
+                'invoiceNumber' => $this->invoiceNumber,
+            ]
         );
     }
 

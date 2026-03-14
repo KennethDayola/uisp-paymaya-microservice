@@ -19,10 +19,10 @@ class UispInvoiceMail extends Mailable
      */
     public function __construct(
         public string $invoiceNumber,
-        public string $dueDate,
-        public float $totalDue,
-        public array $items,
-        public string $payUrl,
+        public ?string $dueDate = null,
+        public ?float $totalDue = null,
+        public ?array $items = null,
+        public ?string $payUrl = null,
     ) {
     }
 

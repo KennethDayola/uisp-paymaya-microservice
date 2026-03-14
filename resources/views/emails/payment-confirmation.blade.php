@@ -1,20 +1,15 @@
-@component('mail::message')
+<x-mail::message>
+# Payment Confirmed
 
-# Payment Confirmed - Invoice INV-2023-007
+**Invoice Number:** {{ $invoiceNumber }}  
+**Date:** {{ now()->toDayDateTimeString() }}
 
 Thank you for your payment!
 
-@component('mail::panel')
-**Amount Paid:** PHP 1,500.00  
-**Invoice ID:** INV-2023-007  
-**Transaction ID:** PMYM-1A4BC-ADSEEF  
-**Date:** October 26, 2023
-@endcomponent
+We have received your payment.
 
-If you did not make this payment or believe this email was sent in error, please contact our support team.
+Please be aware that your receipt might be slightly delayed due to internal processing. Thank you for your patience.
 
 Thanks,<br>
 {{ config('app.name') }}
-
-@endcomponent
-
+</x-mail::message>
