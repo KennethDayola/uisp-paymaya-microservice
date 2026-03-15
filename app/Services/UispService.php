@@ -1,10 +1,14 @@
 <?php 
 namespace App\Services;
 
+use App\Mail\UispInvoiceMail;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Client\PendingRequest;
+use Mail;
+use URL;
 use function Pest\Laravel\withHeader;
 
 
@@ -178,5 +182,34 @@ class UispService {
             \Illuminate\Support\Facades\Log::error("Failed to sync payment method. Reason: " . $e->getMessage(), ['exception' => $e]);
             return false;
         }
-    } 
+    }
+
+    public function uispSendInvoiceMail(int $clientId, string $invoiceNumber): bool {
+        try {
+           $uispClientData = $this->identifyUispUser($clientId);
+           $invoiceData = $this->IdentifyUispInvoice($invoiceNumber);
+
+            $dt = Carbon::parse($invoiceData->dueDate);
+            $totalMinutesDue = (int) ($dt->timestamp / 60);
+
+            $signedUrl = URL::temporarySignedRoute(
+                'uisp.invoice',
+                now()->addMinutes($totalMinutesDue),
+                ['invoiceNo' => $invoiceData->number]
+            );
+
+            Mail::to($uispClientData->email)->send(new UispInvoiceMail(
+                $invoiceData->number,
+                $invoiceData->dueDate,
+                $invoiceData->total,
+                $invoiceData->items,
+                $signedUrl
+            ));
+
+           return true;
+        } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error('uisp send invoice failed'.$e);
+            return false;
+        }
+    }
 }

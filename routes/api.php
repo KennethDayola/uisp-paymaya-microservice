@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\UispWebHookController;
 use App\Http\Middleware\ValidateUispInvoice;
 use App\Mail\PaymentConfirmationMail;
 use Illuminate\Http\Request;
@@ -10,11 +11,10 @@ use App\Http\Controllers\PayMayaController;
 use App\Http\Controllers\PayMayaWebhookController;
 use App\Http\Controllers\InvoiceMailController;
 
-// PayMaya Webhook - Must be accessible without authentication
-Route::post('/paymaya/webhook', [PayMayaWebhookController::class, 'handleWebhook'])
-    ->name('paymaya.webhook');
 
 Route::prefix('uisp')->group(function () {
+    Route::post('/add-invoice/webhook', [UispWebHookController::class,'handleUispWebHook']);
+
     Route::get('/invoice/{invoiceNo}', [UispController::class, 'Invoice'])
         ->name('uisp.invoice')
         ->middleware(ValidateUispInvoice::class);
@@ -24,14 +24,12 @@ Route::prefix('uisp')->group(function () {
         ->name('uisp.invoice.send-mail');
 });
 
+
+
+
 Route::prefix('paymaya')->group(function () {
-
-    Route::get('/payment', function () {
-        return view('payment');
-    })->middleware('jwt')->name('paymaya.payment');
-
-    Route::get('/start', [PayMayaController::class, 'startPayment'])
-        ->name('payment.start');
+    Route::post('/webhook', [PayMayaWebhookController::class, 'handleWebhook'])
+    ->name('paymaya.webhook');
 
     Route::get('/checkout/{invoiceNo}', [PayMayaController::class, 'checkout'])
         ->name('checkout');
