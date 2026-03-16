@@ -1,59 +1,80 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Software Requirements Specification (SRS)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+---
 
-## About Laravel
+## 1. Project Overview
+This microservice serves as a secure middleware to integrate **PayMaya** payment processing with the **UISP** management system. It automates the workflow from invoice generation to payment reconciliation.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 2. System Architecture
+### 2.1 Logical Flow
+1. **Customer** → Clicks Payment Link from Invoice.
+2. **Payment Microservice** → Validates request and creates PayMaya Session.
+3. **PayMaya** → Processes payment (E-wallet/Card).
+4. **Webhook** → PayMaya notifies Microservice of success/failure.
+5. **UISP API** → Microservice updates the invoice status to "Paid".
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 2.2 Component Responsibilities
+| Component | Responsibility |
+| :--- | :--- |
+| **UISP** | CRM, Invoice Generation, Service Management. |
+| **Microservice** | Session creation, Webhook handling, Reconciliation, Retry logic. |
+| **PayMaya** | Payment processing and PCI-compliant data handling. |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## 3. Functional Requirements
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 3.1 Payment Initiation
+* **FR-1:** Receive payment requests via `POST /payments/create` containing `invoice_id`, `amount`, and `customer_id`.
+* **FR-2:** Validate the invoice status via UISP API before contacting PayMaya.
+* **FR-3:** Generate a PayMaya Checkout URL and redirect the user.
+* **FR-4:** Store a local record of the transaction with a `PENDING` status.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 3.2 Webhook Processing
+* **FR-5:** Expose a public endpoint `POST /webhook/paymaya` to receive status updates.
+* **FR-6:** **Server-to-Server Verification:** Verify transaction integrity via PayMaya’s GET API (never trust the webhook payload alone).
+* **FR-7:** Update UISP via `POST /invoices/{id}/payments` upon successful verification.
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 4. Technical Requirements
 
-### Premium Partners
+### 4.1 Tech Stack
+* **Framework:** Laravel (API-only mode)
+* **Database:** MySQL
+* **Queue Management:** Laravel Horizon (for handling UISP API retries)
+* **Deployment:** Dockerized (Nginx + PHP-FPM)
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 4.2 Data Model (Core Fields)
+**Table: `payments`**
+* `id`: UUID (Primary Key)
+* `invoice_id`: String (UISP Reference)
+* `paymaya_checkout_id`: String (Provider Reference)
+* `status`: Enum (PENDING, SUCCESS, FAILED, REFUNDED)
+* `amount`: Decimal(10,2)
+* `idempotency_key`: String (Prevents duplicate processing)
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 5. Security & Compliance
+* **HMAC Validation:** All PayMaya webhooks must be validated using the Secret Key.
+* **PCI Scope:** No credit card data shall be stored on local servers; PayMaya handles all sensitive financial data.
+* **Idempotency:** Implement keys to ensure that a payment is never posted twice to UISP, even if the webhook is sent multiple times.
+* **Audit Trail:** Maintain `webhook_logs` to track all incoming communication from the payment provider.
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 6. Error Handling Strategy
+| Scenario | Handling Procedure |
+| :--- | :--- |
+| **UISP API Downtime** | Store job in Redis/Horizon; retry with exponential backoff. |
+| **Invalid Signature** | Log the attempt as a security event and return `401 Unauthorized`. |
+| **Duplicate Webhook** | Detect via `paymaya_checkout_id` and ignore subsequent "Success" signals. |
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## 7. Development Roadmap
+1. **Phase 1:** API Contract & DB Schema Design.
+2. **Phase 2:** Core PayMaya & Webhook Integration.
+3. **Phase 3:** Resilience (Retry queues & Observability).
+4. **Phase 4:** UAT with real UISP invoices.
