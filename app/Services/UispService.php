@@ -1,0 +1,215 @@
+<?php 
+namespace App\Services;
+
+use App\Mail\UispInvoiceMail;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\Response;
+use Illuminate\Http\Client\PendingRequest;
+use Mail;
+use URL;
+use function Pest\Laravel\withHeader;
+
+
+class UispService {
+
+    public function __construct(
+        protected string $baseUrl,
+        protected string $apiKey,
+    ) {}
+
+    protected function client(): PendingRequest
+    {
+        return Http::asJson()
+            ->withHeader("X-Auth-App-Key", $this->apiKey)
+            ->baseUrl($this->baseUrl);
+    }
+
+    public function registerClient(
+        string $email,
+        ?string $firstName = null,
+        ?string $lastName = null,
+        ?int $clientType = 1,
+        ?int $countryId = null,
+        ?int $organizationId = null,
+    ): Response {
+        $payload = [
+            'clientType' => $clientType ?? 1,
+            'firstName' => $firstName,
+            'lastName' => $lastName,
+            'countryId' => $countryId,
+            'organizationId' => $organizationId,
+            'contacts' => [
+                [
+                    'email' => $email,
+                    'isBilling' => true,
+                    'isContact' => true,
+                ],
+            ],
+        ];
+
+        $payload = array_filter(
+            $payload,
+            static fn ($value) => ! is_null($value)
+        );
+
+        return $this->client()->post('clients', $payload);
+    }
+
+    public function identifyUispUser(int $userId): ?\App\DTOs\UispClientDto {
+        $response = $this->client()->get("/clients/{$userId}");
+
+        if (!$response->successful()) {
+            return null;
+        }
+
+        return \App\DTOs\UispClientDto::fromArray($response->json());
+    }
+
+    public function IdentifyUispInvoice(string $invoiceNumber): ?\App\DTOs\UispInvoiceDto {
+        $response = $this->client()->get("invoices", ['number' => $invoiceNumber]);
+
+        if (!$response->successful()) {
+            return null;
+        }
+
+        $invoices = $response->json();
+
+        if (empty($invoices)) {
+            return null;
+        }
+
+        return \App\DTOs\UispInvoiceDto::fromArray($invoices[0]);
+    }
+
+    public function syncPaymentToUisp(int $clientId, float $amount, string $methodId, array $invoiceIds = []): ?\App\DTOs\UispPayStatusDto {
+        $payload = new \App\DTOs\UispPayStatusDto(
+            clientId: $clientId,
+            amount: $amount,
+            methodId: $methodId,
+            invoiceIds: $invoiceIds
+        );
+
+
+        try {
+            $response = $this->client()->post("payments", $payload->toArray());
+
+
+            if (!$response->successful()) {
+                $errorBody = $response->body();
+                \Illuminate\Support\Facades\Log::error('UISP Payment Sync Failed', ['body' => $errorBody]);
+                throw new Exception("UISP API Error: " . $errorBody);
+            }
+
+            return \App\DTOs\UispPayStatusDto::fromArray($response->json());
+        } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Failed to sync payment. Reason: " . $e->getMessage(), ['exception' => $e]);
+            return null;
+        }
+    }
+
+    public function getPaymentMethods(): array {
+        $response = $this->client()->get('payment-methods');
+        
+        if (!$response->successful()) {
+            return [];
+        }
+
+        return array_map(
+            fn($item) => \App\DTOs\UispPaymentMethodDto::fromArray($item),
+            $response->json()
+        );
+    }
+
+    public function getPaymentMethodByName(string $name): ?\App\DTOs\UispPaymentMethodDto {
+        $methods = $this->getPaymentMethods();
+        
+        foreach ($methods as $method) {
+            if ($method->toArray()['name'] === $name) {
+                return $method;
+            }
+        }
+
+        return null;
+    }
+
+    public function createUispPaymentMethod($payment_method, $visible = true): ?\App\DTOs\UispPaymentMethodDto {
+        $fullName = $payment_method . " from uisp microservice";
+        
+        $existing = $this->getPaymentMethodByName($fullName);
+        if ($existing) {
+            return $existing;
+        }
+
+        $payload = new \App\DTOs\UispPaymentMethodDto(
+            name: $fullName,
+            visible: $visible,
+            id: ''
+        );
+
+        $response = $this->client()->post('payment-methods', $payload->toArray());
+        
+        try {
+
+            if (!$response->successful()) {
+                $errorBody = $response->body();
+                \Illuminate\Support\Facades\Log::error('UISP Payment Sync Failed', ['body' => $errorBody]);
+                throw new Exception("UISP API Error: " . $errorBody);
+            }
+
+            return \App\DTOs\UispPaymentMethodDto::fromArray($response->json());
+        } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Failed to sync payment method. Reason: " . $e->getMessage(), ['exception' => $e]);
+            return null;
+        }
+
+    }
+
+    public function uispReceipt(int $paymentMethodId): bool {
+        try {
+            $response = $this->client()->patch('payments/'.$paymentMethodId.'/send-receipt');
+
+            if (!$response->successful()) {
+                $errorBody = $response->body();
+                \Illuminate\Support\Facades\Log::error('UISP receipt failed', ['body' => $errorBody]);
+                throw new Exception('UISP API ERROR'. $errorBody);
+            }
+
+            return true;
+
+        } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Failed to sync payment method. Reason: " . $e->getMessage(), ['exception' => $e]);
+            return false;
+        }
+    }
+
+    public function uispSendInvoiceMail(int $clientId, string $invoiceNumber): bool {
+        try {
+           $uispClientData = $this->identifyUispUser($clientId);
+           $invoiceData = $this->IdentifyUispInvoice($invoiceNumber);
+
+            $dt = Carbon::parse($invoiceData->dueDate);
+            $totalMinutesDue = (int) ($dt->timestamp / 60);
+
+            $signedUrl = URL::temporarySignedRoute(
+                'uisp.invoice',
+                now()->addMinutes($totalMinutesDue),
+                ['invoiceNo' => $invoiceData->number]
+            );
+
+            Mail::to($uispClientData->email)->send(new UispInvoiceMail(
+                $invoiceData->number,
+                $invoiceData->dueDate,
+                $invoiceData->total,
+                $invoiceData->items,
+                $signedUrl
+            ));
+
+           return true;
+        } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error('uisp send invoice failed'.$e);
+            return false;
+        }
+    }
+}
