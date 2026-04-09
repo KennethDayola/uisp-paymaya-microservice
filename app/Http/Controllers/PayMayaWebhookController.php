@@ -11,8 +11,28 @@ use Illuminate\Support\Facades\Log;
 
 class PayMayaWebhookController extends Controller
 {
+    protected bool $restrictIps = false; // 🔴 set to true in production
+
+    protected array $sandboxIps    = ['13.229.160.234', '3.1.199.75'];
+    protected array $productionIps = ['18.138.50.235', '3.1.207.200'];
+
     public function handleWebhook(Request $request): JsonResponse
     {
+        // ─── IP Restriction ──────────────────────────────────────────────────
+        if ($this->restrictIps) {
+            $allowedIps = app()->environment('production')
+                ? $this->productionIps
+                : $this->sandboxIps;
+
+            if (!in_array($request->ip(), $allowedIps)) {
+                Log::warning('Maya webhook blocked — unauthorized IP', [
+                    'ip' => $request->ip(),
+                ]);
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+        }
+
+        // ─── Parse Payload ───────────────────────────────────────────────────
         $payload         = $request->all();
         $paymentStatus   = $payload['paymentStatus'] ?? null;
         $checkoutId      = $payload['id'] ?? null;
@@ -24,7 +44,7 @@ class PayMayaWebhookController extends Controller
             'reference'     => $referenceNumber,
         ]);
 
-        // Atomic dedup — unique constraint handles the race at DB level
+        // ─── Dedup ───────────────────────────────────────────────────────────
         try {
             $webhookRecord = PaymentWebhook::firstOrCreate(
                 [
@@ -44,7 +64,6 @@ class PayMayaWebhookController extends Controller
                 return response()->json(['received' => true], 200);
             }
         } catch (\Illuminate\Database\QueryException $e) {
-            // Concurrent request hit the unique constraint — safe to ignore
             Log::info('Duplicate webhook blocked by DB constraint', [
                 'checkout_id' => $checkoutId,
             ]);
@@ -81,20 +100,16 @@ class PayMayaWebhookController extends Controller
             }
 
             DB::transaction(function () use ($payment, $webhookRecord, $payload) {
-                // Lock the row so concurrent requests queue up
                 $freshPayment = Payment::where('id', $payment->id)
                     ->lockForUpdate()
                     ->first();
 
                 if ($freshPayment->isSuccessful()) {
-                    // Already paid — flag this checkout_id for manual void
                     Log::warning('Duplicate payment detected — void required', [
                         'duplicate_checkout_id' => $payload['id'] ?? null,
                         'original_payment_id'   => $freshPayment->id,
                     ]);
-
                     $webhookRecord->markAsRequiresVoid(
-                        // TODO: replace with automatic voidWithMaya($payload['id']) call
                         'Second session paid for already-fulfilled order — manual void required in Maya sandbox dashboard'
                     );
                     return;
