@@ -6,8 +6,41 @@
     <title>Payment</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/payment.css') }}">
     <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:       #eef0f4;
+            --surface:  #ffffff;
+            --surface2: #f8f9fb;
+            --border:   #e2e5ec;
+            --accent:   #006fff;
+            --text:     #1c2030;
+            --muted:    #8a91a8;
+            --label:    #4a5270;
+            --sans:     'Inter', sans-serif;
+            --mono:     'JetBrains Mono', monospace;
+
+            /* Default status (overridden by state classes below) */
+            --status:        #1aaa6b;
+            --status-bg:     rgba(26,170,107,0.1);
+            --status-border: rgba(26,170,107,0.25);
+        }
+
+        /* ── State color overrides ───────────────────────────────────── */
+        #payment-card.is-failed,
+        #payment-card.is-cancelled {
+            --status:        #e05252;
+            --status-bg:     rgba(224,82,82,0.1);
+            --status-border: rgba(224,82,82,0.25);
+        }
+        #payment-card.is-expired {
+            --status:        #f59300;
+            --status-bg:     rgba(245,147,0,0.1);
+            --status-border: rgba(245,147,0,0.25);
+        }
+
+        /* ── State visibility ────────────────────────────────────────── */
         .state-pending,
         .state-success,
         .state-failed,
@@ -20,37 +53,253 @@
         .is-expired  .state-expired  { display: block; }
         .is-cancelled .state-cancelled { display: block; }
 
+        /* ── Base ────────────────────────────────────────────────────── */
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            padding-top: 130px;
+        }
+
+        /* ── Topbar ──────────────────────────────────────────────────── */
+        .topbar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 60px;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            gap: 12px;
+            z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .topbar img        { height: 24px; width: auto; padding: 2px 6px; }
+        .topbar-divider    { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+        .topbar-section    { font-size: 14px; font-weight: 500; color: var(--muted); }
+
+        /* ── Card ────────────────────────────────────────────────────── */
+        .card {
+            width: 100%; max-width: 540px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(15,23,42,0.08);
+            animation: slideUp 0.3s ease both;
+            margin-top: 8px;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Card header ─────────────────────────────────────────────── */
+        .card-header {
+            padding: 20px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px;
+            background: var(--surface2);
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--status);
+            box-shadow: 0 0 6px var(--status);
+            flex-shrink: 0;
+        }
+        .status-dot.pulse { animation: pulse 2.5s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.4; }
+        }
+        .card-title      { font-size: 15px; font-weight: 600; color: var(--text); }
+        .card-invoice-id { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-left: auto; }
+
+        /* ── Card body ───────────────────────────────────────────────── */
+        .card-body {
+            padding: 44px 32px 36px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .icon-wrap {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: var(--status-bg);
+            border: 1px solid var(--status-border);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px;
+        }
+        .icon-wrap svg {
+            width: 28px; height: 28px;
+            stroke: var(--status);
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .status-title {
+            font-size: 19px; font-weight: 600;
+            color: var(--text); margin-bottom: 10px;
+        }
+        .status-desc {
+            font-size: 14px; color: var(--muted);
+            line-height: 1.65; max-width: 340px;
+            margin-bottom: 8px;
+        }
+        .status-hint {
+            font-size: 13px; color: var(--muted);
+            line-height: 1.6; max-width: 320px;
+        }
+        .invoice-ref {
+            font-family: var(--mono);
+            color: var(--label);
+        }
+
+        /* ── Pending spinner ─────────────────────────────────────────── */
         .spinner {
-            width: 40px;
-            height: 40px;
-            border: 3px solid rgba(255,255,255,0.1);
-            border-top-color: #1aaa6b;
+            width: 40px; height: 40px;
+            border: 3px solid rgba(0,0,0,0.08);
+            border-top-color: var(--status);
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
             margin: 0 auto 16px;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
-
         .polling-note {
             font-size: 12px;
-            color: rgba(255,255,255,0.35);
+            color: var(--muted);
+            opacity: 0.5;
             margin-top: 8px;
+        }
+
+        /* ── Amount block ────────────────────────────────────────────── */
+        .amount-block {
+            margin-top: 32px;
+            padding: 16px 28px;
+            background: var(--status-bg);
+            border: 1px solid var(--status-border);
+            border-radius: 10px;
+            text-align: center;
+        }
+        .amount-label {
+            font-size: 11px; font-weight: 500;
+            color: var(--muted); letter-spacing: 0.1em;
+            text-transform: uppercase; margin-bottom: 6px;
+        }
+        .amount-value {
+            font-family: var(--mono);
+            font-size: 32px; font-weight: 500;
+            color: var(--status);
+        }
+        .amount-currency {
+            font-size: 16px; color: var(--muted);
+            font-weight: 400; margin-right: 2px;
+        }
+
+        /* ── Detail rows ─────────────────────────────────────────────── */
+        .section-label {
+            padding: 18px 32px 10px;
+            font-size: 11px; font-weight: 600;
+            color: var(--muted); letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+        .details       { padding: 0 32px 6px; }
+        .detail-row {
+            display: flex; align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-key { font-size: 13px; color: var(--muted); }
+        .detail-val { font-family: var(--mono); font-size: 13px; color: var(--label); }
+
+        /* ── Footer ──────────────────────────────────────────────────── */
+        .card-footer {
+            padding: 24px 32px;
+            border-top: 1px solid var(--border);
+            background: var(--surface2);
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .footer-note {
+            text-align: center;
+            font-size: 12px; color: var(--muted);
+            margin-top: 2px;
+        }
+
+        /* ── Buttons ─────────────────────────────────────────────────── */
+        .btn-primary {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; padding: 15px 20px;
+            background: var(--accent); color: white;
+            font-family: var(--sans);
+            font-size: 15px; font-weight: 600;
+            border: none; border-radius: 8px;
+            cursor: pointer; text-decoration: none;
+            transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+            letter-spacing: 0.02em;
+        }
+        .btn-primary:hover  { background: #1a7fff; box-shadow: 0 6px 18px rgba(0,111,255,0.25); transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0); background: #0053c7; }
+        .btn-primary svg {
+            width: 16px; height: 16px;
+            fill: none; stroke: white;
+            stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        .btn-secondary {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; padding: 15px 20px;
+            background: transparent; color: var(--accent);
+            font-family: var(--sans);
+            font-size: 15px; font-weight: 600;
+            border: 1.5px solid var(--accent); border-radius: 8px;
+            cursor: pointer; text-decoration: none;
+            transition: background 0.15s, color 0.15s, transform 0.1s;
+        }
+        .btn-secondary:hover  { background: rgba(0,111,255,0.06); transform: translateY(-1px); }
+        .btn-secondary:active { transform: translateY(0); }
+        .btn-secondary svg {
+            width: 16px; height: 16px;
+            fill: none; stroke: currentColor;
+            stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        /* ── Responsive ──────────────────────────────────────────────── */
+        @media (max-width: 600px) {
+            body           { padding: 80px 16px 32px; padding-top: 110px; }
+            .card-header   { padding: 18px 24px; }
+            .card-body     { padding: 36px 24px 28px; }
+            .section-label { padding: 16px 24px 8px; }
+            .details       { padding: 0 24px 6px; }
+            .card-footer   { padding: 20px 24px; }
         }
     </style>
 </head>
 <body>
 
     <div class="topbar">
-        <img src="{{ asset('images/uisp-logo.png') }}" alt="UISP" style="height: 24px; padding: 2px 6px;">
+        <img src="{{ asset('images/uisp-logo.png') }}" alt="UISP">
         <div class="topbar-divider"></div>
         <span class="topbar-section">Payment</span>
     </div>
 
-    <div class="card" id="payment-card" style="margin-top: 8px;">
+    <div class="card" id="payment-card">
 
         {{-- ── PENDING ───────────────────────────────────────────────────── --}}
         <div class="state-pending">
-            <style>:root { --status: #1aaa6b; --status-bg: rgba(26,170,107,0.1); --status-border: rgba(26,170,107,0.25); }</style>
             <div class="card-header">
                 <div class="status-dot"></div>
                 <span class="card-title">Verifying Payment…</span>
@@ -66,7 +315,6 @@
 
         {{-- ── SUCCESS ───────────────────────────────────────────────────── --}}
         <div class="state-success">
-            <style>:root { --status: #1aaa6b; --status-bg: rgba(26,170,107,0.1); --status-border: rgba(26,170,107,0.25); }</style>
             <div class="card-header">
                 <div class="status-dot pulse"></div>
                 <span class="card-title">Payment Successful</span>
@@ -111,7 +359,6 @@
 
         {{-- ── FAILED ────────────────────────────────────────────────────── --}}
         <div class="state-failed">
-            <style>:root { --status: #e05252; --status-bg: rgba(224,82,82,0.1); --status-border: rgba(224,82,82,0.25); }</style>
             <div class="card-header">
                 <div class="status-dot"></div>
                 <span class="card-title">Payment Failed</span>
@@ -141,7 +388,6 @@
 
         {{-- ── EXPIRED ───────────────────────────────────────────────────── --}}
         <div class="state-expired">
-            <style>:root { --status: #f59300; --status-bg: rgba(245,147,0,0.1); --status-border: rgba(245,147,0,0.25); }</style>
             <div class="card-header">
                 <div class="status-dot"></div>
                 <span class="card-title">Payment Expired</span>
@@ -171,7 +417,6 @@
 
         {{-- ── CANCELLED ─────────────────────────────────────────────────── --}}
         <div class="state-cancelled">
-            <style>:root { --status: #f59300; --status-bg: rgba(245,147,0,0.1); --status-border: rgba(245,147,0,0.25); }</style>
             <div class="card-header">
                 <div class="status-dot"></div>
                 <span class="card-title">Payment Cancelled</span>
@@ -214,21 +459,21 @@
         }
 
         function fillSuccess(data) {
-            document.getElementById('s-amount').textContent         = data.total_amount;
-            document.getElementById('s-checkout-id').textContent    = data.maya_checkout_id ?? 'N/A';
-            document.getElementById('s-invoice-no').textContent     = data.invoice_no;
+            document.getElementById('s-amount').textContent            = data.total_amount;
+            document.getElementById('s-checkout-id').textContent       = data.maya_checkout_id ?? 'N/A';
+            document.getElementById('s-invoice-no').textContent        = data.invoice_no;
             document.getElementById('s-invoice-no-header').textContent = data.invoice_no;
-            document.getElementById('s-invoice-ref').textContent    = data.invoice_no;
-            document.getElementById('s-paid-at').textContent        = data.paid_at ?? 'N/A';
+            document.getElementById('s-invoice-ref').textContent       = data.invoice_no;
+            document.getElementById('s-paid-at').textContent           = data.paid_at ?? 'N/A';
         }
 
         function statusToState(status) {
             switch (status) {
-                case 'PAYMENT_SUCCESS':  return 'success';
-                case 'PAYMENT_FAILED':   return 'failed';
-                case 'PAYMENT_EXPIRED':  return 'expired';
+                case 'PAYMENT_SUCCESS':   return 'success';
+                case 'PAYMENT_FAILED':    return 'failed';
+                case 'PAYMENT_EXPIRED':   return 'expired';
                 case 'PAYMENT_CANCELLED': return 'cancelled';
-                default:                 return 'pending';
+                default:                  return 'pending';
             }
         }
 
@@ -244,14 +489,10 @@
                     setState(statusToState(data.status));
                     return;
                 }
+            } catch (e) { /* network hiccup, keep polling */ }
 
-                polls++;
-                if (polls < MAX_POLLS) setTimeout(checkStatus, POLL_MS);
-
-            } catch (e) {
-                polls++;
-                if (polls < MAX_POLLS) setTimeout(checkStatus, POLL_MS);
-            }
+            polls++;
+            if (polls < MAX_POLLS) setTimeout(checkStatus, POLL_MS);
         }
 
         // Boot — use server-rendered status first to avoid flash

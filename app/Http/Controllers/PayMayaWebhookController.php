@@ -34,7 +34,7 @@ class PayMayaWebhookController extends Controller
 
         // ─── Parse Payload ───────────────────────────────────────────────────
         $payload         = $request->all();
-        $paymentStatus   = $payload['paymentStatus'] ?? null;
+        $paymentStatus   = $payload['status'] ?? null;
         $checkoutId      = $payload['id'] ?? null;
         $referenceNumber = $payload['requestReferenceNumber'] ?? null;
 

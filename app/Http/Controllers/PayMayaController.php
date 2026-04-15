@@ -71,9 +71,9 @@ class PayMayaController extends Controller
             ],
             'items'                  => $items,
            'redirectUrl' => [
-            'success' => route('payment.success')   . '?invoiceNo=' . $invoiceNo,
-            'failure' => route('payment.failed')    . '?invoiceNo=' . $invoiceNo,
-            'cancel'  => route('payment.cancelled') . '?invoiceNo=' . $invoiceNo,
+            'success' => route('payment.result') . '?invoiceNo=' . $invoiceNo,
+            'failure' => route('payment.result') . '?invoiceNo=' . $invoiceNo,
+            'cancel'  => route('payment.result') . '?invoiceNo=' . $invoiceNo,
         ],
             'requestReferenceNumber' => $invoiceNo,
         ];
