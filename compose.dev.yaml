@@ -1,0 +1,21 @@
+services:
+    # Override app for development
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile.dev
+        volumes:
+            - ./:/var/www
+            - ./php/local.ini:/usr/local/etc/php/conf.d/local.ini
+        environment:
+            APP_ENV: 'local'
+            APP_DEBUG: 'true'
+        tty: true
+
+    # Override Nginx for development
+    webserver:
+        volumes:
+            - ./:/var/www
+            - ./nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+        ports:
+            - '8989:80' # avoid conflict with host 80

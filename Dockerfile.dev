@@ -1,0 +1,15 @@
+FROM php:8.5-fpm-alpine
+
+WORKDIR /var/www
+
+COPY . .
+
+RUN apk add --no-cache bash git unzip libzip-dev oniguruma-dev \
+    && docker-php-ext-install pdo_mysql mbstring zip
+
+COPY composer.json composer.lock ./
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
+    && composer install
+
+EXPOSE 9000
+CMD ["php-fpm"]

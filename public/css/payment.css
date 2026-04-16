@@ -30,34 +30,40 @@ body {
     align-items: center;
     justify-content: center;
     padding: 24px;
-    padding-top: 70px;
+    padding-top: 130px; /* 60px topbar + 70px gap */
 }
 
-/* ─── Topbar ─────────────────────────────────────────── */
+/* ─── Topbar — matches payment blade ─────────────────── */
 .topbar {
     position: fixed;
     top: 0; left: 0; right: 0;
-    height: 46px;
-    background: var(--surface);
+    height: 60px;                          /* same as payment blade */
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     padding: 0 24px;
     gap: 12px;
-    z-index: 10;
+    z-index: 100;
     box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
-.topbar-divider { width: 1px; height: 18px; background: var(--border); margin: 0 2px; }
-.topbar-section  { font-size: 12px; color: var(--muted); }
+.topbar img {
+    height: 26px !important;              /* matches payment blade logo */
+    padding: 0 !important;
+    width: auto;
+}
+.topbar-divider { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+.topbar-section  { font-size: 14px; font-weight: 500; color: var(--muted); }
 
 /* ─── Card shell ─────────────────────────────────────── */
 .card {
-    width: 100%; max-width: 500px;
+    width: 100%; max-width: 540px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+    box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
     animation: slideUp 0.3s ease both;
 }
 @keyframes slideUp {
@@ -67,13 +73,13 @@ body {
 
 /* ─── Card header ────────────────────────────────────── */
 .card-header {
-    padding: 18px 28px;
+    padding: 20px 32px;
     border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 12px;
     background: var(--surface2);
 }
 .status-dot {
-    width: 7px; height: 7px;
+    width: 8px; height: 8px;
     border-radius: 50%;
     background: var(--status);
     box-shadow: 0 0 6px var(--status);
@@ -84,12 +90,12 @@ body {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0.4; }
 }
-.card-title      { font-size: 13px; font-weight: 600; color: var(--text); }
-.card-invoice-id { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: auto; }
+.card-title      { font-size: 15px; font-weight: 600; color: var(--text); }
+.card-invoice-id { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-left: auto; }
 
-/* ─── Status body (success / failed / cancelled) ─────── */
+/* ─── Status body ────────────────────────────────────── */
 .card-body {
-    padding: 40px 28px 32px;
+    padding: 44px 32px 36px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -97,15 +103,15 @@ body {
     border-bottom: 1px solid var(--border);
 }
 .icon-wrap {
-    width: 56px; height: 56px;
+    width: 64px; height: 64px;
     border-radius: 50%;
     background: var(--status-bg);
     border: 1px solid var(--status-border);
     display: flex; align-items: center; justify-content: center;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 .icon-wrap svg {
-    width: 24px; height: 24px;
+    width: 28px; height: 28px;
     stroke: var(--status);
     fill: none;
     stroke-width: 2.5;
@@ -113,162 +119,99 @@ body {
     stroke-linejoin: round;
 }
 .status-title {
-    font-size: 17px; font-weight: 600;
-    color: var(--text); margin-bottom: 8px;
+    font-size: 19px; font-weight: 600;
+    color: var(--text); margin-bottom: 10px;
 }
 .status-desc {
-    font-size: 13px; color: var(--muted);
-    line-height: 1.6; max-width: 320px;
-    margin-bottom: 6px;
+    font-size: 14px; color: var(--muted);
+    line-height: 1.65; max-width: 340px;
+    margin-bottom: 8px;
 }
 .status-hint {
-    font-size: 12px; color: var(--muted);
-    line-height: 1.6; max-width: 300px;
+    font-size: 13px; color: var(--muted);
+    line-height: 1.6; max-width: 320px;
 }
 .invoice-ref {
     font-family: var(--mono);
     color: var(--label);
 }
 
-/* ─── Amount block (success) ─────────────────────────── */
+/* ─── Amount block ───────────────────────────────────── */
 .amount-block {
-    margin-top: 20px;
-    padding: 14px 24px;
+    margin-top: 32px;
+    padding: 16px 28px;
     background: var(--status-bg);
     border: 1px solid var(--status-border);
-    border-radius: 8px;
+    border-radius: 10px;
     text-align: center;
 }
 .amount-label {
-    font-size: 10px; font-weight: 500;
+    font-size: 11px; font-weight: 500;
     color: var(--muted); letter-spacing: 0.1em;
-    text-transform: uppercase; margin-bottom: 4px;
+    text-transform: uppercase; margin-bottom: 6px;
 }
 .amount-value {
     font-family: var(--mono);
-    font-size: 28px; font-weight: 500;
+    font-size: 32px; font-weight: 500;
     color: var(--status);
 }
 .amount-currency {
-    font-size: 14px; color: var(--muted);
+    font-size: 16px; color: var(--muted);
     font-weight: 400; margin-right: 2px;
 }
 
 /* ─── Section label & detail rows ───────────────────── */
 .section-label {
-    padding: 16px 28px 8px;
-    font-size: 10px; font-weight: 600;
+    padding: 18px 32px 10px;
+    font-size: 11px; font-weight: 600;
     color: var(--muted); letter-spacing: 0.1em;
     text-transform: uppercase;
 }
-.details { padding: 0 28px 4px; }
+.details { padding: 0 32px 6px; }
 .detail-row {
     display: flex; align-items: center;
     justify-content: space-between;
-    padding: 12px 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--border);
 }
 .detail-row:last-child { border-bottom: none; }
-.detail-key { font-size: 12px; color: var(--muted); }
-.detail-val  { font-family: var(--mono); font-size: 12px; color: var(--label); }
+.detail-key { font-size: 13px; color: var(--muted); }
+.detail-val  { font-family: var(--mono); font-size: 13px; color: var(--label); }
 
-/* ─── Confirmation-specific ──────────────────────────── */
-.invoice-hero {
-    padding: 28px 28px 24px;
-    border-bottom: 1px solid var(--border);
-    display: flex; justify-content: space-between;
-    align-items: flex-start; gap: 20px;
-}
-.eyebrow {
-    font-size: 10px; font-weight: 500;
-    color: var(--muted); letter-spacing: 0.1em;
-    text-transform: uppercase; margin-bottom: 5px;
-}
-.customer-name     { font-size: 18px; font-weight: 600; color: var(--text); line-height: 1.2; }
-.customer-location { font-size: 12px; color: var(--muted); margin-top: 4px; }
-.hero-right        { text-align: right; flex-shrink: 0; }
-.hero-amount {
-    font-family: var(--mono);
-    font-size: 30px; font-weight: 500;
-    color: var(--teal); line-height: 1;
-}
-.hero-currency { font-size: 15px; color: var(--muted); font-weight: 400; margin-right: 2px; }
-.due-badge {
-    display: inline-flex; align-items: center; gap: 5px;
-    margin-top: 8px;
-    background: rgba(224, 82, 82, 0.08);
-    border: 1px solid rgba(224, 82, 82, 0.22);
-    color: var(--red);
-    font-size: 11px; font-weight: 500;
-    padding: 3px 10px; border-radius: 20px;
-}
-.due-badge::before {
-    content: '';
-    width: 5px; height: 5px;
-    border-radius: 50%; background: var(--red);
-}
-.line-item {
-    margin: 0 28px;
-    padding: 14px 16px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-}
-.line-item-top  { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.line-item-name { font-size: 13px; font-weight: 600; color: var(--text); }
-.line-item-total { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--text); flex-shrink: 0; }
-.line-item-period { font-size: 11px; color: var(--muted); margin-top: 3px; }
-.line-item-meta {
-    display: flex; gap: 16px;
-    margin-top: 10px; padding-top: 10px;
-    border-top: 1px solid var(--border);
-}
-.line-meta-item  { display: flex; flex-direction: column; gap: 2px; }
-.line-meta-label { font-size: 10px; color: var(--muted); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
-.line-meta-val   { font-family: var(--mono); font-size: 12px; color: var(--label); }
-.total-row {
-    margin: 0 28px 20px;
-    padding: 14px 16px;
-    background: rgba(0, 169, 157, 0.06);
-    border: 1px solid rgba(0, 169, 157, 0.2);
-    border-radius: 8px;
-    display: flex; justify-content: space-between; align-items: center;
-}
-.total-label { font-size: 13px; font-weight: 600; color: var(--text); }
-.total-val   { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--teal); }
+/* ─── Info box ───────────────────────────────────────── */
 .info-box {
-    margin: 0 28px 20px;
-    padding: 12px 16px;
+    margin: 0 32px 24px;
+    padding: 14px 18px;
     background: rgba(0, 111, 255, 0.04);
     border: 1px solid rgba(0, 111, 255, 0.15);
     border-left: 3px solid var(--accent);
-    border-radius: 6px;
-    display: flex; align-items: flex-start; gap: 10px;
+    border-radius: 8px;
+    display: flex; align-items: flex-start; gap: 12px;
 }
-.info-box-icon { color: var(--accent); font-size: 13px; flex-shrink: 0; margin-top: 1px; }
-.info-box-text { font-size: 12px; color: var(--muted); line-height: 1.65; }
+.info-box-icon { color: var(--accent); font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.info-box-text { font-size: 13px; color: var(--muted); line-height: 1.65; }
 
 /* ─── Footer ─────────────────────────────────────────── */
 .card-footer {
-    padding: 20px 28px;
+    padding: 24px 32px;
     border-top: 1px solid var(--border);
     background: var(--surface2);
-    display: flex; flex-direction: column; gap: 10px;
+    display: flex; flex-direction: column; gap: 12px;
 }
 .footer-note {
     text-align: center;
-    font-size: 11px; color: var(--muted);
+    font-size: 12px; color: var(--muted);
     margin-top: 2px;
 }
 
 /* ─── Buttons ────────────────────────────────────────── */
 .btn-primary {
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    width: 100%; padding: 13px 20px;
+    width: 100%; padding: 15px 20px;
     background: var(--accent); color: white;
     font-family: var(--sans);
-    font-size: 13px; font-weight: 600;
-    border: none; border-radius: 6px;
+    font-size: 15px; font-weight: 600;
+    border: none; border-radius: 8px;
     cursor: pointer; text-decoration: none;
     transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
     letter-spacing: 0.02em;
@@ -280,25 +223,36 @@ body {
 }
 .btn-primary:active { transform: translateY(0); background: #0053c7; }
 .btn-primary svg {
-    width: 14px; height: 14px;
+    width: 16px; height: 16px;
     fill: none; stroke: white;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
 }
 
 .btn-secondary {
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    width: 100%; padding: 13px 20px;
+    width: 100%; padding: 15px 20px;
     background: transparent; color: var(--accent);
     font-family: var(--sans);
-    font-size: 13px; font-weight: 600;
-    border: 1.5px solid var(--accent); border-radius: 6px;
+    font-size: 15px; font-weight: 600;
+    border: 1.5px solid var(--accent); border-radius: 8px;
     cursor: pointer; text-decoration: none;
     transition: background 0.15s, color 0.15s, transform 0.1s;
 }
 .btn-secondary:hover { background: rgba(0,111,255,0.06); transform: translateY(-1px); }
 .btn-secondary:active { transform: translateY(0); }
 .btn-secondary svg {
-    width: 14px; height: 14px;
+    width: 16px; height: 16px;
     fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ─── Responsive ─────────────────────────────────────── */
+@media (max-width: 600px) {
+    body { padding: 80px 16px 32px; padding-top: 110px; }
+    .card-header  { padding: 18px 24px; }
+    .card-body    { padding: 36px 24px 28px; }
+    .section-label { padding: 16px 24px 8px; }
+    .details      { padding: 0 24px 6px; }
+    .info-box     { margin: 0 24px 20px; }
+    .card-footer  { padding: 20px 24px; }
 }

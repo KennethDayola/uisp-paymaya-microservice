@@ -23,7 +23,7 @@
         <span class="topbar-section">Payment</span>
     </div>
 
-    <div class="card">
+<div class="card" style="margin-top: 8px;">
 
         <div class="card-header">
             <div class="status-dot pulse"></div>
