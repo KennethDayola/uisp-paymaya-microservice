@@ -25,54 +25,14 @@ Route::prefix('uisp')->group(function () {
 });
 
 
-
-
 Route::prefix('paymaya')->group(function () {
     Route::post('/webhook', [PayMayaWebhookController::class, 'handleWebhook'])
-    ->name('paymaya.webhook');
+        ->name('paymaya.webhook');
 
     Route::get('/checkout/{invoiceNo}', [PayMayaController::class, 'checkout'])
         ->name('checkout');
 
-    Route::get('/payment/success', function (Request $request) {
-        $invoiceNo = $request->query('invoiceNo');
-        $invoice = null;
-        $payment = null;
-
-        if ($invoiceNo) {
-            $invoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)
-                ->with('payment')
-                ->first();
-
-            if ($invoice) {
-                $invoice->payment->markAsPaid();
-                $payment = $invoice->payment;
-            }
-        }
-
-        return view('payment-success', compact('invoice', 'payment'));
-    })->name('payment.success');
-
-    Route::get('/payment/failed', function (Request $request) {
-        $invoiceNo = $request->query('invoiceNo');
-        $invoice = null;
-        $payment = null;
-
-        if ($invoiceNo) {
-            $invoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)
-                ->with('payment')
-                ->first();
-
-            if ($invoice) {
-                $invoice->payment->markAsFailed();
-                $payment = $invoice->payment;
-            }
-        }
-
-        return view('payment-failed', compact('invoice', 'payment'));
-    })->name('payment.failed');
-
-    Route::get('/payment/cancelled', function (Request $request) {
+    Route::get('/payment/result', function (Request $request) {
         $invoiceNo = $request->query('invoiceNo');
         $invoice = null;
         $payment = null;
@@ -85,6 +45,30 @@ Route::prefix('paymaya')->group(function () {
             $payment = $invoice?->payment;
         }
 
-        return view('payment-cancelled', compact('invoice', 'payment'));
-    })->name('payment.cancelled');
+        return view('payment-status', compact('invoice', 'payment'));
+    })->name('payment.result');
+
+    Route::get('/payment/status', function (Request $request) {
+        $invoiceNo = $request->query('invoiceNo');
+
+        if (!$invoiceNo) {
+            return response()->json(['error' => 'Missing invoiceNo'], 400);
+        }
+
+        $invoice = \App\Models\Invoice::where('invoice_no', $invoiceNo)
+            ->with('payment')
+            ->first();
+
+        if (!$invoice || !$invoice->payment) {
+            return response()->json(['status' => 'NOT_FOUND'], 404);
+        }
+
+        return response()->json([
+            'status'           => $invoice->payment->payment_status,
+            'paid_at'          => $invoice->payment->paid_at?->format('d M Y'),
+            'total_amount'     => number_format($invoice->payment->total_amount ?? 0, 2),
+            'maya_checkout_id' => $invoice->payment->maya_checkout_id,
+            'invoice_no'       => $invoice->invoice_no,
+        ]);
+    })->name('payment.status');
 });
