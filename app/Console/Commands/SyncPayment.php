@@ -42,7 +42,7 @@ class SyncPayment extends Command
                 if ($firstInvoice) {
                     $uispInv = $uispService->IdentifyUispInvoice($firstInvoice->invoice_no);
                     if ($uispInv && $uispInv->id) {
-                        $invoiceId = $uispInv->id;
+                        $invoiceId = (int) $uispInv->id;
                     }
                 }
 
