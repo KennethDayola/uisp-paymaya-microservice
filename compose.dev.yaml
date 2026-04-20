@@ -19,3 +19,8 @@ services:
             - ./nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
         ports:
             - '8989:80' # avoid conflict with host 80
+
+    # Expose MySQL for local tools for DBeaver
+    db:
+        ports:
+            - '3306:3306'

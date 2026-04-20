@@ -83,12 +83,12 @@ class UispService {
         return \App\DTOs\UispInvoiceDto::fromArray($invoices[0]);
     }
 
-    public function syncPaymentToUisp(int $clientId, float $amount, string $methodId, array $invoiceIds = []): ?\App\DTOs\UispPayStatusDto {
+    public function syncPaymentToUisp(int $clientId, float $amount, string $methodId, ?int $invoiceId = null): ?\App\DTOs\UispPayStatusDto {
         $payload = new \App\DTOs\UispPayStatusDto(
             clientId: $clientId,
             amount: $amount,
             methodId: $methodId,
-            invoiceIds: $invoiceIds
+            invoiceId: $invoiceId
         );
 
 

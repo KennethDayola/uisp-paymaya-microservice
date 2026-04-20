@@ -10,7 +10,7 @@ class UispPayStatusDto {
         public readonly float $amount,
         public readonly ?string $methodId,
         public readonly string $note = 'Paid via Microservice Payment Integration',
-        public readonly ?array $invoiceIds = [],
+        public readonly ?int $invoiceId = null,
         public readonly ?int $id = null,
     ) {}
 
@@ -20,7 +20,7 @@ class UispPayStatusDto {
             clientId : $data["clientId"] ?? null,
             amount: $data["amount"] ?? 0,
             note: $data["note"] ?? '',
-            invoiceIds: $data["invoiceIds"] ?? [],
+            invoiceId: $data["invoiceId"] ?? ($data["invoiceIds"][0] ?? null),
             methodId: $data["methodId"] ?? null,
             id: $data["id"] ?? null,
         );
@@ -31,7 +31,7 @@ class UispPayStatusDto {
             'clientId' => $this->clientId,
             'amount' => $this->amount,
             'note' => $this->note,
-            'invoiceIds'=> $this->invoiceIds,
+            'invoiceIds'=> $this->invoiceId ? [$this->invoiceId] : [],
             'methodId' => $this->methodId,
         ];
     }
