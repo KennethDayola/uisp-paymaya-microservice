@@ -11,6 +11,7 @@ services:
       SERVICE_TAGS: production
       APP_ENV: production
       APP_DEBUG: 'false'
+      APP_URL: ${APP_URL}
       DB_HOST: ${DB_HOST}
       DB_DATABASE: ${DB_DATABASE}
       DB_USERNAME: ${DB_USERNAME}
@@ -24,12 +25,13 @@ services:
     container_name: webserver
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "8443:443"
     volumes:
       - ./nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
       - ./:/var/www
       - ./storage:/var/www/storage
+      - /etc/letsencrypt/live/payment.exis-inc.com/fullchain.pem:/etc/ssl/certs/payment.crt:ro
+      - /etc/letsencrypt/live/payment.exis-inc.com/privkey.pem:/etc/ssl/private/payment.key:ro
     depends_on:
       - app
     networks:
@@ -49,12 +51,10 @@ services:
     networks:
       - app-network
 
-# Networks
 networks:
   app-network:
     driver: bridge
 
-# Volumes
 volumes:
   dbdata:
     driver: local

@@ -1,7 +1,6 @@
 FROM php:8.5-fpm-alpine AS builder
 
 WORKDIR /var/www
-
 COPY . .
 
 RUN apk add --no-cache bash git unzip libzip-dev oniguruma-dev \
@@ -12,7 +11,13 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local
     && composer install --no-dev --optimize-autoloader
 
 FROM php:8.5-fpm-alpine
+
 WORKDIR /var/www
+
+# Install extensions here too in the final stage
+RUN apk add --no-cache libzip-dev oniguruma-dev \
+    && docker-php-ext-install pdo_mysql mbstring zip
+
 COPY --from=builder /var/www /var/www
 
 RUN chown -R www-data:www-data /var/www \
