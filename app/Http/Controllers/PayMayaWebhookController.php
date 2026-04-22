@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Services\UispService;
 
 class PayMayaWebhookController extends Controller
 {
@@ -126,6 +127,7 @@ class PayMayaWebhookController extends Controller
         PaymentWebhook $webhookRecord,
         Payment $payment
     ): JsonResponse {
+        $paymentId = $payment->id;
         try {
             DB::transaction(function () use ($checkoutId, $payment, $webhookRecord) {
                 $freshPayment = Payment::where('id', $payment->id)->lockForUpdate()->firstOrFail();
@@ -156,6 +158,25 @@ class PayMayaWebhookController extends Controller
                 'error'       => $e->getMessage(),
             ]);
             $webhookRecord->markAsFailed($e->getMessage());
+        }
+
+        try {
+            $freshPayment = Payment::with('invoices')->find($paymentId);
+
+            if ($freshPayment && $freshPayment->isSuccessful() && !$freshPayment->is_receipt_sent) {
+                $uispService = app(UispService::class);
+                $sent = $uispService->syncPaymentAndSendReceipt($freshPayment);
+
+                Log::info('Attempted immediate UISP receipt after webhook', [
+                    'payment_id' => $freshPayment->id,
+                    'sent'       => $sent,
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error('Immediate UISP receipt attempt failed (will rely on scheduler fallback)', [
+                'payment_id' => $paymentId,
+                'error'      => $e->getMessage(),
+            ]);
         }
 
         return response()->json(['received' => true], 200);

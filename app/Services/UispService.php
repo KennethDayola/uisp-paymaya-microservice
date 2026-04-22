@@ -2,6 +2,7 @@
 namespace App\Services;
 
 use App\Mail\UispInvoiceMail;
+use App\Models\Payment;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Http;
@@ -83,12 +84,12 @@ class UispService {
         return \App\DTOs\UispInvoiceDto::fromArray($invoices[0]);
     }
 
-    public function syncPaymentToUisp(int $clientId, float $amount, string $methodId, array $invoiceIds = []): ?\App\DTOs\UispPayStatusDto {
+    public function syncPaymentToUisp(int $clientId, float $amount, string $methodId, ?int $invoiceId = null): ?\App\DTOs\UispPayStatusDto {
         $payload = new \App\DTOs\UispPayStatusDto(
             clientId: $clientId,
             amount: $amount,
             methodId: $methodId,
-            invoiceIds: $invoiceIds
+            invoiceId: $invoiceId
         );
 
 
@@ -211,5 +212,79 @@ class UispService {
             \Illuminate\Support\Facades\Log::error('uisp send invoice failed'.$e);
             return false;
         }
+    }
+
+   
+    public function syncPaymentAndSendReceipt(Payment $payment): bool
+    {
+        if ($payment->is_receipt_sent) {
+            return true;
+        }
+
+        if (!$payment->is_synced_to_uisp || empty($payment->uisp_payment_id)) {
+            $payment->loadMissing('invoices');
+
+            if ($payment->invoices->isEmpty()) {
+                \Illuminate\Support\Facades\Log::warning('Cannot sync payment to UISP: no invoices found', [
+                    'payment_id' => $payment->id,
+                ]);
+                return false;
+            }
+
+            $invoicesByClient = $payment->invoices->groupBy('uisp_customer_id');
+            $allSuccessful = true;
+            $lastUispPaymentId = null;
+
+            foreach ($invoicesByClient as $clientId => $invoices) {
+                $invoiceId = null;
+                $firstInvoice = $invoices->first();
+
+                if ($firstInvoice) {
+                    $uispInv = $this->IdentifyUispInvoice($firstInvoice->invoice_no);
+                    if ($uispInv && $uispInv->id) {
+                        $invoiceId = (int) $uispInv->id;
+                    }
+                }
+
+                $response = $this->syncPaymentToUisp(
+                    (int) $clientId,
+                    (float) $payment->total_amount,
+                    (string) $payment->uisp_method_id,
+                    $invoiceId
+                );
+
+                if ($response) {
+                    $lastUispPaymentId = $response->id;
+                } else {
+                    $allSuccessful = false;
+                    \Illuminate\Support\Facades\Log::error('Failed to sync payment to UISP (fast path)', [
+                        'payment_id' => $payment->id,
+                        'uisp_customer_id' => $clientId,
+                    ]);
+                }
+            }
+
+            if (!$allSuccessful || $lastUispPaymentId === null) {
+                return false;
+            }
+
+            $payment->forceFill([
+                'is_synced_to_uisp' => true,
+                'uisp_payment_id'   => $lastUispPaymentId,
+            ])->save();
+        }
+
+        if (empty($payment->uisp_payment_id)) {
+            return false;
+        }
+
+        $isReceiptSent = $this->uispReceipt(paymentMethodId: (int) $payment->uisp_payment_id);
+
+        if (!$isReceiptSent) {
+            return false;
+        }
+
+        $payment->forceFill(['is_receipt_sent' => true])->save();
+        return true;
     }
 }
