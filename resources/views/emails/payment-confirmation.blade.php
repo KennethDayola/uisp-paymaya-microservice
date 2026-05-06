@@ -2,6 +2,8 @@
 # Payment Confirmed
 
 **Invoice Number:** {{ $invoiceNumber }}  
+**Total Invoice Paid:** PHP {{ number_format($totalInvoicePaid, 2) }}  
+**Maya Reference Number:** {{ $mayaReferenceNumber }}  
 **Date:** {{ now()->toDayDateTimeString() }}
 
 Thank you for your payment!

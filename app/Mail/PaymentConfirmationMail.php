@@ -17,7 +17,9 @@ class PaymentConfirmationMail extends Mailable
      * Create a new message instance.
      */
     public function __construct(
-        public string $invoiceNumber
+        public string $invoiceNumber,
+        public float $totalInvoicePaid,
+        public string $mayaReferenceNumber
     ) {
     }
 
@@ -34,6 +36,8 @@ class PaymentConfirmationMail extends Mailable
             markdown: 'emails.payment-confirmation',
             with: [
                 'invoiceNumber' => $this->invoiceNumber,
+                'totalInvoicePaid' => $this->totalInvoicePaid,
+                'mayaReferenceNumber' => $this->mayaReferenceNumber,
             ]
         );
     }

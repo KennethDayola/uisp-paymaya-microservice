@@ -67,6 +67,8 @@ class Payment extends Model
             
                 Mail::to($uispClient->email)->send(new PaymentConfirmationMail(
                     invoiceNumber: $getInvoice->invoice_no,
+                    totalInvoicePaid: (float) $this->total_amount,
+                    mayaReferenceNumber: $this->maya_checkout_id,
                 ));
             } catch (Exception $e) {
                 \Illuminate\Support\Facades\Log::error("Failed to sync payment method to UISP in markAsPaid. ID: {$this->id}. Error: " . $e->getMessage());
