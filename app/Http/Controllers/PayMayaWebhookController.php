@@ -72,36 +72,41 @@ class PayMayaWebhookController extends Controller
     }
 
     private function deduplicateWebhook(
-        ?string $checkoutId,
-        ?string $paymentStatus,
-        array $payload,
-        Request $request
-    ): ?PaymentWebhook {
-        try {
-            $webhookRecord = PaymentWebhook::firstOrCreate(
-                [
-                    'checkout_id' => $checkoutId,
-                    'event_type'  => $paymentStatus ?? 'UNKNOWN',
-                ],
-                [
-                    'reference_number' => $payload['requestReferenceNumber'] ?? null,
-                    'payload'          => $payload,
-                    'headers'          => $request->headers->all(),
-                    'status'           => 'RECEIVED',
-                ]
-            );
+    ?string $checkoutId,
+    ?string $paymentStatus,
+    array $payload,
+    Request $request
+): ?PaymentWebhook {
+    try {
+        $webhookRecord = PaymentWebhook::updateOrCreate(
+            [
+                'checkout_id' => $checkoutId,
+                'event_type'  => $paymentStatus ?? 'UNKNOWN',
+            ],
+            [
+                'reference_number' => $payload['requestReferenceNumber'] ?? null,
+                'payload'          => $payload,
+                'headers'          => $request->headers->all(),
+                'status'           => 'RECEIVED',
+            ]
+        );
 
-            if (!$webhookRecord->wasRecentlyCreated) {
-                Log::info('Duplicate webhook ignored', ['checkout_id' => $checkoutId]);
-                return null;
-            }
+        Log::info('Webhook upserted', [
+            'checkout_id' => $checkoutId,
+            'webhook_id'  => $webhookRecord->id,
+            'was_updated' => !$webhookRecord->wasRecentlyCreated,
+        ]);
 
-            return $webhookRecord;
-        } catch (\Illuminate\Database\QueryException $e) {
-            Log::info('Duplicate webhook blocked by DB constraint', ['checkout_id' => $checkoutId]);
-            return null;
-        }
+        return $webhookRecord;
+
+    } catch (\Illuminate\Database\QueryException $e) {
+        Log::error('Failed to upsert webhook', [
+            'checkout_id' => $checkoutId,
+            'error'       => $e->getMessage(),
+        ]);
+        return null;
     }
+}
 
     private function findPayment(
         ?string $checkoutId,
