@@ -2,19 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\UispService;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class UispController extends Controller
 {
-    public function __construct(
-        protected UispService $uispService,
-    ) {
-    }
-
     public function Invoice(Request $request, string $invoiceNo): View|RedirectResponse
     {   
         if (!$request->attributes->has('uisp_user') || !$request->attributes->has('invoice')) {

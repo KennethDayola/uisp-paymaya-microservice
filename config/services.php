@@ -37,7 +37,9 @@ return [
 
     'uisp' => [
         'baseUrl' => env('UISP_BASE_URL'),
-        'apikey'=> env('UISP_AUTHORIZATION_KEY'),
+        'apikey' => env('UISP_AUTHORIZATION_KEY'),
+        'enable_public_invoice_pay_route' => env('UISP_ENABLE_PUBLIC_INVOICE_PAY_ROUTE', true),
+        'public_invoice_pay_throttle' => env('UISP_PUBLIC_INVOICE_PAY_THROTTLE', '30,1'),
     ],
 
     'jwt' => [

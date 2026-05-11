@@ -1,0 +1,157 @@
+@page {
+    margin: 10mm 28mm 10mm 10mm;
+}
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #ffffff;
+    color: #52525b;
+    line-height: 1.4;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+p {
+    font-size: 13px;
+    line-height: 1.45em;
+    margin: 0 0 8px;
+    text-align: left;
+}
+
+h1,
+h2 {
+    color: #18181b;
+    font-weight: bold;
+    margin: 0;
+    text-align: left;
+}
+
+.uisp-shell {
+    width: 100%;
+}
+
+.uisp-shell-cell {
+    padding: 0 94px 0 0;
+}
+
+.uisp-content {
+    margin: 0 auto;
+    width: 480px;
+}
+
+.uisp-content-cell {
+    padding: 0 82px 0 12px;
+    text-align: left;
+}
+
+.uisp-h1-mail {
+    font-size: 15px;
+    margin: 0 0 8px;
+    word-break: break-word;
+}
+
+.uisp-total-mail {
+    font-size: 13px;
+    margin: 0 0 12px;
+}
+
+.uisp-total-mail strong {
+    color: #18181b;
+}
+
+.uisp-h2-mail {
+    font-size: 14px;
+    margin: 0 0 8px;
+}
+
+.uisp-table {
+    border-collapse: collapse;
+    margin: 0 0 16px;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.uisp-table th,
+.uisp-table td {
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+
+.uisp-table th {
+    border-bottom: 1px solid #e5e7eb;
+    color: #18181b;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 8px 6px 0;
+}
+
+.uisp-table td {
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 11px;
+    padding: 6px 8px 6px 0;
+}
+
+.uisp-table th.uisp-col-description,
+.uisp-table td.uisp-col-description {
+    padding-left: 0;
+    text-align: left;
+    width: 50%;
+    word-break: break-word;
+}
+
+.uisp-table th.uisp-col-qty,
+.uisp-table td.uisp-col-qty {
+    padding-left: 8px;
+    padding-right: 8px;
+    text-align: right;
+    white-space: nowrap;
+    width: 14%;
+}
+
+.uisp-table th.uisp-col-amount,
+.uisp-table td.uisp-col-amount {
+    padding-right: 56px;
+    text-align: right;
+    white-space: nowrap;
+    width: 36%;
+}
+
+.uisp-action {
+    margin: 16px 0;
+    width: 100%;
+}
+
+.uisp-action td {
+    padding: 0;
+}
+
+.uisp-button {
+    -webkit-text-size-adjust: none;
+    background-color: #18181b;
+    border-radius: 4px;
+    border: none;
+    color: #ffffff !important;
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 10px 18px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.uisp-footer {
+    font-size: 12px;
+    margin-top: 16px;
+}
+
+.uisp-footer strong {
+    color: #18181b;
+}

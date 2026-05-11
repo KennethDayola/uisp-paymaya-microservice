@@ -23,20 +23,14 @@ class ValidateUispInvoice
             abort(403, 'Ang link na ito kay invalid o expired na.');
         }
 
-        $invoiceNo = $request->route('invoiceNo');
+        $invoiceNo = (string) $request->route('invoiceNo', '');
+        $context = $this->uispService->resolveInvoicePayContext($invoiceNo);
 
-        $invoiceUser = $this->uispService->IdentifyUispInvoice($invoiceNo);
-        $clientId = $invoiceUser ? $invoiceUser->clientId : null;
-        $uispRegisteredUser = $clientId ? $this->uispService->identifyUispUser($clientId) : null;
-
-        if (!$invoiceNo || !$uispRegisteredUser) {
+        if ($context === null) {
             abort(404, 'Invalid Invoice or User.');
         }
 
-        $request->attributes->add([
-            'uisp_user' => $uispRegisteredUser,
-            'invoice' => $invoiceUser
-        ]);
+        $request->attributes->add($context);
 
 
         return $next($request);

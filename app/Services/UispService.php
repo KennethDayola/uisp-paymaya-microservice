@@ -84,6 +84,27 @@ class UispService {
         return \App\DTOs\UispInvoiceDto::fromArray($invoices[0]);
     }
 
+   
+    public function resolveInvoicePayContext(string $invoiceNo): ?array
+    {
+        if ($invoiceNo === '') {
+            return null;
+        }
+
+        $invoiceUser = $this->IdentifyUispInvoice($invoiceNo);
+        $clientId = $invoiceUser?->clientId;
+        $uispRegisteredUser = $clientId ? $this->identifyUispUser($clientId) : null;
+
+        if (! $invoiceUser || ! $uispRegisteredUser) {
+            return null;
+        }
+
+        return [
+            'uisp_user' => $uispRegisteredUser,
+            'invoice' => $invoiceUser,
+        ];
+    }
+
     public function syncPaymentToUisp(int $clientId, float $amount, string $methodId, ?int $invoiceId = null): ?\App\DTOs\UispPayStatusDto {
         $payload = new \App\DTOs\UispPayStatusDto(
             clientId: $clientId,
