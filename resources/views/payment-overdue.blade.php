@@ -6,19 +6,172 @@
     <title>Invoice Overdue</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/payment.css') }}">
     <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
         :root {
+            --bg:       #eef0f4;
+            --surface:  #ffffff;
+            --surface2: #f8f9fb;
+            --border:   #e2e5ec;
+            --accent:   #006fff;
+            --teal:     #00a99d;
+            --red:      #e05252;
+            --text:     #1c2030;
+            --muted:    #8a91a8;
+            --label:    #4a5270;
+            --sans:     'Inter', sans-serif;
+            --mono:     'JetBrains Mono', monospace;
             --status:        #f59e0b;
             --status-bg:     rgba(245, 158, 11, 0.1);
             --status-border: rgba(245, 158, 11, 0.25);
+        }
+
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            padding-top: 130px;
+        }
+
+        .topbar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            gap: 12px;
+            z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .topbar img { height: 26px !important; padding: 0 !important; width: auto; }
+        .topbar-divider { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+        .topbar-section { font-size: 14px; font-weight: 500; color: var(--muted); }
+
+        .card {
+            width: 100%; max-width: 540px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
+            animation: slideUp 0.3s ease both;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-header {
+            padding: 20px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px;
+            background: var(--surface2);
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--status);
+            box-shadow: 0 0 6px var(--status);
+            flex-shrink: 0;
+        }
+        .card-title      { font-size: 15px; font-weight: 600; color: var(--text); }
+        .card-invoice-id { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-left: auto; }
+
+        .card-body {
+            padding: 44px 32px 36px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .icon-wrap {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: var(--status-bg);
+            border: 1px solid var(--status-border);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px;
+        }
+        .icon-wrap svg {
+            width: 28px; height: 28px;
+            stroke: var(--status);
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .status-title { font-size: 19px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+        .status-desc  { font-size: 14px; color: var(--muted); line-height: 1.65; max-width: 340px; margin-bottom: 8px; }
+        .status-hint  { font-size: 13px; color: var(--muted); line-height: 1.6; max-width: 320px; }
+        .invoice-ref  { font-family: var(--mono); color: var(--label); }
+
+        .info-box {
+            margin: 0 32px 24px;
+            padding: 14px 18px;
+            background: rgba(0, 111, 255, 0.04);
+            border: 1px solid rgba(0, 111, 255, 0.15);
+            border-left: 3px solid var(--accent);
+            border-radius: 8px;
+            display: flex; align-items: flex-start; gap: 12px;
+        }
+        .info-box-icon { color: var(--accent); font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+        .info-box-text { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+        .card-footer {
+            padding: 24px 32px;
+            border-top: 1px solid var(--border);
+            background: var(--surface2);
+            display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .btn-primary {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; padding: 15px 20px;
+            background: var(--accent); color: white;
+            font-family: var(--sans);
+            font-size: 15px; font-weight: 600;
+            border: none; border-radius: 8px;
+            cursor: pointer; text-decoration: none;
+            transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+            letter-spacing: 0.02em;
+        }
+        .btn-primary:hover {
+            background: #1a7fff;
+            box-shadow: 0 6px 18px rgba(0,111,255,0.25);
+            transform: translateY(-1px);
+        }
+        .btn-primary:active { transform: translateY(0); background: #0053c7; }
+        .btn-primary svg {
+            width: 16px; height: 16px;
+            fill: none; stroke: white;
+            stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 80px 16px 32px; padding-top: 110px; }
+            .card-header { padding: 18px 24px; }
+            .card-body   { padding: 36px 24px 28px; }
+            .info-box    { margin: 0 24px 20px; }
+            .card-footer { padding: 20px 24px; }
         }
     </style>
 </head>
 <body>
 
     <div class="topbar">
-        <img src="{{ asset('images/uisp-logo.png') }}" alt="UISP" style="height: 24px; padding: 2px 6px;">
+        <img src="{{ asset('images/uisp-logo.png') }}" alt="UISP">
         <div class="topbar-divider"></div>
         <span class="topbar-section">Payment</span>
     </div>
@@ -49,7 +202,7 @@
         </div>
 
         <div class="info-box">
-            <div class="info-box-icon">ℹ</div>
+            <div class="info-box-icon">?</div>
             <div class="info-box-text">
                 Please contact your service provider to discuss payment arrangements for overdue invoices.
             </div>
