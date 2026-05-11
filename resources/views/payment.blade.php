@@ -137,10 +137,6 @@
 
             <div class="dates">
                 <div class="date-block">
-                    <div>Date Issued</div>
-                    <div>{{ $issuedDateValue }}</div>
-                </div>
-                <div class="date-block">
                     <div>Due Date</div>
                     <div class="{{ $isPastDue ? 'date-accent' : '' }}">{{ $dueDateLabel }}</div>
                 </div>

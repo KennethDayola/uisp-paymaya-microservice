@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;

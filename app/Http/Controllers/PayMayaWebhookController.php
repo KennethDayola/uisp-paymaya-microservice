@@ -78,7 +78,7 @@ class PayMayaWebhookController extends Controller
     Request $request
 ): ?PaymentWebhook {
     try {
-        $webhookRecord = PaymentWebhook::updateOrCreate(
+        $webhookRecord = PaymentWebhook::firstOrCreate(
             [
                 'checkout_id' => $checkoutId,
                 'event_type'  => $paymentStatus ?? 'UNKNOWN',
@@ -91,19 +91,22 @@ class PayMayaWebhookController extends Controller
             ]
         );
 
-        Log::info('Webhook upserted', [
-            'checkout_id' => $checkoutId,
-            'webhook_id'  => $webhookRecord->id,
-            'was_updated' => !$webhookRecord->wasRecentlyCreated,
-        ]);
+        if (!$webhookRecord->wasRecentlyCreated) {
+            if ($webhookRecord->status === 'PROCESSED') {
+                Log::info('Duplicate webhook ignored — already processed', ['checkout_id' => $checkoutId]);
+                return null;
+            }
+
+            Log::info('Retrying failed/unprocessed webhook', [
+                'checkout_id' => $checkoutId,
+                'status'      => $webhookRecord->status,
+            ]);
+        }
 
         return $webhookRecord;
 
     } catch (\Illuminate\Database\QueryException $e) {
-        Log::error('Failed to upsert webhook', [
-            'checkout_id' => $checkoutId,
-            'error'       => $e->getMessage(),
-        ]);
+        Log::info('Duplicate webhook blocked by DB constraint', ['checkout_id' => $checkoutId]);
         return null;
     }
 }
