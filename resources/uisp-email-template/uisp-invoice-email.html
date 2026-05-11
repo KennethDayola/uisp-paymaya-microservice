@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice email</title>
+    <style>
+@page {
+    margin: 10mm 28mm 10mm 10mm;
+}
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #ffffff;
+    color: #52525b;
+    line-height: 1.4;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+p {
+    font-size: 13px;
+    line-height: 1.45em;
+    margin: 0 0 8px;
+    text-align: left;
+}
+
+h1,
+h2 {
+    color: #18181b;
+    font-weight: bold;
+    margin: 0;
+    text-align: left;
+}
+
+.uisp-shell {
+    width: 100%;
+}
+
+.uisp-shell-cell {
+    padding: 0 94px 0 0;
+}
+
+.uisp-content {
+    margin: 0 auto;
+    width: 480px;
+}
+
+.uisp-content-cell {
+    padding: 0 82px 0 12px;
+    text-align: left;
+}
+
+.uisp-h1-mail {
+    font-size: 15px;
+    margin: 0 0 8px;
+    word-break: break-word;
+}
+
+.uisp-total-mail {
+    font-size: 13px;
+    margin: 0 0 12px;
+}
+
+.uisp-total-mail strong {
+    color: #18181b;
+}
+
+.uisp-h2-mail {
+    font-size: 14px;
+    margin: 0 0 8px;
+}
+
+.uisp-table {
+    border-collapse: collapse;
+    margin: 0 0 16px;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.uisp-table th,
+.uisp-table td {
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+
+.uisp-table th {
+    border-bottom: 1px solid #e5e7eb;
+    color: #18181b;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 8px 6px 0;
+}
+
+.uisp-table td {
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 11px;
+    padding: 6px 8px 6px 0;
+}
+
+.uisp-table th.uisp-col-description,
+.uisp-table td.uisp-col-description {
+    padding-left: 0;
+    text-align: left;
+    width: 50%;
+    word-break: break-word;
+}
+
+.uisp-table th.uisp-col-qty,
+.uisp-table td.uisp-col-qty {
+    padding-left: 8px;
+    padding-right: 8px;
+    text-align: right;
+    white-space: nowrap;
+    width: 14%;
+}
+
+.uisp-table th.uisp-col-amount,
+.uisp-table td.uisp-col-amount {
+    padding-right: 56px;
+    text-align: right;
+    white-space: nowrap;
+    width: 36%;
+}
+
+.uisp-action {
+    margin: 16px 0;
+    width: 100%;
+}
+
+.uisp-action td {
+    padding: 0;
+}
+
+.uisp-button {
+    -webkit-text-size-adjust: none;
+    background-color: #18181b;
+    border-radius: 4px;
+    border: none;
+    color: #ffffff !important;
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 10px 18px;
+    text-align: center;
+    text-decoration: none;
+}
+
+.uisp-footer {
+    font-size: 12px;
+    margin-top: 16px;
+}
+
+.uisp-footer strong {
+    color: #18181b;
+}
+    </style>
+    {# Line items: loop variable is "items". Qty uses item.quantityRaw; prorated service lines (< 1) show 1. #}
+</head>
+<body>
+    <table class="uisp-shell" width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+        <tr>
+            <td class="uisp-shell-cell" align="center">
+                <table class="uisp-content" width="480" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                    <tr>
+                        <td class="uisp-content-cell" align="left">
+
+                            <h1 class="uisp-h1-mail">Your UISP Invoice - {{ invoice.number }} - Due Now</h1>
+
+                            <p class="uisp-total-mail"><strong>TOTAL DUE: {{ totals.amountDue }}</strong></p>
+
+                            <h2 class="uisp-h2-mail">Invoice Details</h2>
+
+                            <table class="uisp-table" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <colgroup>
+                                    <col class="uisp-col-description" width="50%">
+                                    <col class="uisp-col-qty" width="14%">
+                                    <col class="uisp-col-amount" width="36%">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th class="uisp-col-description" align="left">Description</th>
+                                        <th class="uisp-col-qty" align="right">Qty</th>
+                                        <th class="uisp-col-amount" align="right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in items %}
+                                    <tr>
+                                        <td class="uisp-col-description">{{ item.label }}</td>
+                                        <td class="uisp-col-qty" align="right">{% if item.quantityRaw > 0 and item.quantityRaw < 1 %}1{% elseif item.quantityRaw <= 0 and item.totalRaw > 0 %}1{% else %}{{ item.quantityRaw|number_format(0, '.', '') }}{% endif %}</td>
+                                        <td class="uisp-col-amount" align="right">{{ item.total|default(item.price) }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+
+                            <table class="uisp-action" width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                                <tr>
+                                    <td align="center">
+                                        {# Replace YOUR_APP_HOST with your middleware host (no trailing slash before /api). #}
+                                        <a class="uisp-button" href="https://YOUR_APP_HOST/api/uisp/public/invoice/{{ invoice.number }}" target="_blank" rel="noopener noreferrer">PAY INVOICE NOW</a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <div class="uisp-footer">
+                                <p>
+                                    <strong>Invoice Number:</strong> {{ invoice.number }}<br>
+                                    <strong>Due Date:</strong> {{ invoice.dueDate }}
+                                </p>
+                                <p>Thank you for your business.</p>
+                            </div>
+
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\UispWebHookController;
 use App\Http\Middleware\ValidateUispInvoice;
+use App\Http\Middleware\ValidateUispInvoicePublic;
 use App\Mail\PaymentConfirmationMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,13 @@ Route::prefix('uisp')->group(function () {
     Route::get('/invoice/{invoiceNo}', [UispController::class, 'Invoice'])
         ->name('uisp.invoice')
         ->middleware(ValidateUispInvoice::class);
+
+    Route::get('/public/invoice/{invoiceNo}', [UispController::class, 'Invoice'])
+        ->name('uisp.public.invoice')
+        ->middleware([
+            'throttle:' . config('services.uisp.public_invoice_pay_throttle', '30,1'),
+            ValidateUispInvoicePublic::class,
+        ]);
 
     // manual send email to uisp customer
     Route::post('/invoice/{invoiceNo}/send-mail', action: [InvoiceMailController::class, 'sendInvoiceMail'])
