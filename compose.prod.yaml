@@ -28,8 +28,8 @@ services:
       - ./nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
       - ./:/var/www
       - ./storage:/var/www/storage
-      - /etc/letsencrypt/live/payment.exis-inc.com/fullchain.pem:/etc/ssl/certs/payment.crt:ro
-      - /etc/letsencrypt/live/payment.exis-inc.com/privkey.pem:/etc/ssl/private/payment.key:ro
+      - /etc/letsencrypt/live/${PAYMENT_DOMAIN}/fullchain.pem:/etc/ssl/certs/payment.crt:ro
+      - /etc/letsencrypt/live/${PAYMENT_DOMAIN}/privkey.pem:/etc/ssl/private/payment.key:ro
     depends_on:
       - app
     networks:
